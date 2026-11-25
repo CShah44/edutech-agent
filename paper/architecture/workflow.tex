@@ -1,0 +1,74 @@
+\newcommand{\architecturefigure}{%
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[
+  font=\footnotesize,
+  flow/.style={-{Stealth[length=1.8mm,width=1.3mm]},draw=ink!80,line width=.65pt},
+  link/.style={draw=ink!80,line width=.65pt},
+  bypass/.style={flow,draw=direct!85,densely dashed},
+  card/.style={rounded corners=2pt,align=center,minimum width=##1,
+               minimum height=.72cm,inner sep=2.5pt,line width=.55pt},
+  role/.style={card=##1,draw=agent!75,fill=agent!8,text=ink},
+  io/.style={card=##1,draw=direct!55,fill=direct!6,text=ink},
+  source/.style={card=##1,draw=ink!50,fill=ink!4,text=ink},
+  heading/.style={anchor=west,font=\footnotesize\bfseries,text=ink,inner sep=0},
+  label text/.style={font=\scriptsize,text=ink,inner sep=1.5pt,fill=white}]
+  % A single row shows the baseline at a glance.
+  \node[heading] at (0,.04) {Single-pass system};
+  \draw[direct!30,line width=.65pt] (0,-.17) -- (10.72,-.17);
+  \node[io=1.75cm] (baselinein) at (1.42,-.72) {\textbf{Question}};
+  \node[io=2.8cm] (directgen) at (5.36,-.72)
+    {\textbf{Direct generation}\\Plain-language prompt};
+  \node[io=2.22cm] (baselineout) at (9.38,-.72)
+    {\textbf{Explanation}\\Length as needed};
+  \draw[flow] (baselinein) -- (directgen);
+  \draw[flow] (directgen) -- (baselineout);
+
+  \node[heading] at (0,-1.42) {Five-agent system};
+  \draw[agent!52,line width=.65pt] (0,-1.63) -- (10.72,-1.63);
+  \node[io=1.75cm] (input) at (1.42,-2.19) {\textbf{Question}};
+  \node[role=2.8cm] (breakdown) at (5.36,-2.19)
+    {\textbf{1\enspace Breakdown}\\Decompose question};
+  \draw[flow] (input) -- (breakdown);
+
+  \node[source=2.9cm,minimum height=.6cm] (retrieve) at (8.12,-3.61)
+    {\textbf{Retrieval}\\[-.5pt]Wikipedia and OpenThoughts};
+  \node[role=2.6cm] (reason) at (2.85,-4.62)
+    {\textbf{2\enspace Reasoning}\\Outline mechanisms};
+  \node[role=2.9cm] (scientific) at (8.12,-4.62)
+    {\textbf{3\enspace Scientific extraction}\\Extract supported facts};
+
+  \coordinate (split) at (5.36,-2.79);
+  \draw[link] (breakdown.south) -- (split);
+  \draw[flow] (split) -- node[label text,below=1pt]{Reasoning points}
+    (2.85,-2.79) -- (reason.north);
+  \draw[flow] (split) -- node[label text,below=1pt]{Search queries}
+    (8.12,-2.79) -- (retrieve.north);
+  \fill[ink!80] (split) circle[radius=1.1pt];
+  \draw[flow] (retrieve.south) -- (scientific.north);
+  \node[font=\scriptsize\itshape,text=direct,align=center] at (5.36,-4.62) {Parallel\\analysis};
+
+  \node[role=2.8cm] (synth) at (5.36,-6.03)
+    {\textbf{4\enspace Synthesis}\\Select and order points};
+  \coordinate (join) at (5.36,-5.14);
+  \draw[link] (reason.south) |- node[label text,below=1pt,pos=.76]{Mechanisms} (join);
+  \draw[link] (scientific.south) |- node[label text,below=1pt,pos=.76]{Facts} (join);
+  \fill[ink!80] (join) circle[radius=1.1pt];
+  \draw[flow] (join) -- (synth.north);
+
+  \node[role=2.8cm] (write) at (5.36,-7.26)
+    {\textbf{5\enspace Creative writing}\\Use everyday language};
+  \node[io=2.22cm] (output) at (9.38,-7.26)
+    {\textbf{Explanation}\\400--600 char. target};
+  \draw[flow] (synth.south) -- node[label text,right]{Selected points} (write.north);
+  \draw[flow] (write) -- (output);
+  \draw[bypass] (input.west) -- (.23,-2.19) -- (.23,-7.26)
+    -- node[label text,above,pos=.60]{Original question} (write.west);
+\end{tikzpicture}
+\caption{The single-pass baseline and the five-agent workflow. The same
+model checkpoint served all five roles. After retrieval, the reasoning and
+scientific extraction roles ran in parallel. The dashed arrow shows the
+question passed directly to the final writer.}
+\label{fig:architecture}
+\end{figure}
+}

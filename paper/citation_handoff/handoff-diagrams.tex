@@ -1,0 +1,146 @@
+\newcommand{\handofffigure}{%
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[
+  font=\footnotesize,
+  hdr/.style={anchor=west,font=\footnotesize\bfseries,text=ink},
+  txt/.style={anchor=west,align=left,inner sep=3pt},
+  connection/.style={-{Stealth[length=1.7mm]},line width=.75pt}]
+  \draw[fill=ink!3,draw=ink!19,rounded corners=2pt] (0,.35) rectangle (10.6,-2.20);
+  \node[hdr] at (.22,-.05) {The passage text stays fixed};
+  \node[font=\footnotesize\bfseries] at (6.78,-.65) {Planner sees};
+  \node[font=\footnotesize\bfseries] at (9.22,-.65) {Writer sees};
+  \node[txt] at (.24,-1.20) {1968 dashboard cassette player};
+  \node[txt] at (.24,-1.80) {Launch of prerecorded music cassettes};
+  \node[draw=bart!50,fill=bart!9,rounded corners=1.5pt] (beforedate) at (6.78,-1.20) {\texttt{[2]}};
+  \node[draw=bart!50,fill=bart!9,rounded corners=1.5pt] (afterdate) at (9.22,-1.20) {\texttt{[1]}};
+  \node[draw=roberta!52,fill=roberta!9,rounded corners=1.5pt] (beforemusic) at (6.78,-1.80) {\texttt{[3]}};
+  \node[draw=roberta!52,fill=roberta!9,rounded corners=1.5pt] (aftermusic) at (9.22,-1.80) {\texttt{[2]}};
+  \draw[connection,bart] (beforedate) -- (afterdate);
+  \draw[connection,roberta] (beforemusic) -- (aftermusic);
+
+  \node[hdr] at (.05,-2.56) {Both answers make the same claim};
+  \node[txt] at (.05,-2.96)
+     {The first cassette player for car dashboards appeared in 1968.};
+  \draw[fill=roberta!7,draw=roberta!36,rounded corners=2pt] (0,-3.37) rectangle (5.12,-4.90);
+  \draw[fill=bart!7,draw=bart!36,rounded corners=2pt] (5.48,-3.37) rectangle (10.6,-4.90);
+  \node[hdr,text=roberta] at (.23,-3.69) {Stale plan marker};
+  \node[hdr,text=bart] at (5.71,-3.69) {Translated plan marker};
+  \node[txt,text width=4.55cm] at (.23,-4.42)
+     {Cites \texttt{[2]}, which points to the music launch passage.};
+  \node[txt,text width=4.55cm] at (5.71,-4.42)
+     {Cites \texttt{[1]}, which supports the 1968 date.};
+\end{tikzpicture}
+\caption{A citation-label mismatch in a Nemotron answer pair for ASQA
+item \texttt{asqa:271}. Two of the retrieved passages are shown using
+shortened descriptions. Both generated sentences had identical wording
+after citation removal.}
+\label{fig:handoff}
+\end{figure}
+}
+
+\newcommand{\conditiontile}[5]{%
+  \begin{scope}[shift={(#1,#2)}]
+    \draw[draw=#3!50,fill=#3!5,rounded corners=2pt] (0,0) rectangle (5.04,-1.65);
+    \node[anchor=west,font=\footnotesize\bfseries,text=#3] at (.17,-.31) {#4};
+    \node[anchor=west] at (.17,-.85) {Writer's passage label};
+    \node[anchor=west] at (.17,-1.28) {Marker in notes};
+    #5
+  \end{scope}}
+\newcommand{\conditionsfigure}{%
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[font=\footnotesize,
+  flow/.style={-{Stealth[length=1.8mm]},draw=ink!70,line width=.75pt},
+  marker/.style={font=\footnotesize\ttfamily,text=ink}]
+  \node[draw=ink!38,fill=ink!5,rounded corners=2pt,align=center,text width=7.8cm,
+    minimum height=.66cm] (source) at (5.28,0)
+    {\textbf{One saved plan per question and model}, with original passage numbers};
+  \draw[flow] (source.south) -- (5.28,-.88);
+  \node[anchor=north,font=\footnotesize\bfseries] at (5.28,-.93)
+    {Reuse the same question, passages and plan text};
+  \conditiontile{0}{-1.56}{ink}{Aligned}{
+    \node[marker] at (4.56,-.85) {[2]};
+    \node[marker] at (4.56,-1.28) {[2]};}
+  \conditiontile{5.54}{-1.56}{roberta}{Stale}{
+    \node[marker] at (4.56,-.85) {[1]};
+    \node[marker,text=roberta] at (4.56,-1.28) {[2]};}
+  \conditiontile{0}{-3.50}{bart}{Translated}{
+    \node[marker] at (4.56,-.85) {[1]};
+    \node[marker,text=bart] at (4.56,-1.28) {[1]};}
+  \conditiontile{5.54}{-3.50}{ink}{Stripped}{
+    \node[marker] at (4.56,-.85) {[1]};
+    \node[font=\scriptsize,text=ink] at (4.56,-1.28) {None};}
+\end{tikzpicture}
+\caption{Four writer inputs for the example passage whose original label
+was \texttt{[2]} and whose shifted label was \texttt{[1]}. The numeric
+shift applies to all five passages. In the main experiment, passage
+identity and display position are held fixed.}
+\label{fig:conditions}
+\end{figure}
+}
+
+\newcommand{\diagnosticfigure}{%
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[font=\footnotesize,x=.095cm,y=.62cm]
+  \node[font=\footnotesize\bfseries,anchor=east] at (-3,4.3) {BART evaluation};
+  \draw[roberta,line width=2.6pt] (10,4.3)--(15,4.3);
+  \node[anchor=west,text=roberta] at (16.5,4.3) {Stale};
+  \draw[bart,line width=2.6pt] (38,4.3)--(43,4.3);
+  \node[anchor=west,text=bart] at (44.5,4.3) {Translated};
+  \foreach \i in {0,20,40,60,80} {
+     \draw[ink!18] (\i,.22)--(\i,3.71);
+     \node[anchor=north] at (\i,.18) {\i};
+  }
+  \DiagnosticRows
+  \node at (40,-.59) {Mean share of answer sentences (\%)};
+\end{tikzpicture}
+\caption{What changed between stale and translated answers. The share
+of sentences with valid citation markers and the support available in
+the retrieved passages were similar. Support from the cited passages
+increased after translation, while support available only by interpreting
+citations under the planner's old numbers declined. Each row uses the
+same denominator of all answer sentences, averaged by answer.}
+\label{fig:diagnostic}
+\end{figure}
+}
+\newcommand{\diagnosticrow}[4]{%
+  \node[align=right,anchor=east] at (-2,#1) {#2};
+  \draw[roberta,line width=2.5pt] (0,{#1+.15})--(#3,{#1+.15});
+  \draw[bart,line width=2.5pt] (0,{#1-.15})--(#4,{#1-.15});
+}
+
+\newcommand{\lookupfigure}{%
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[
+  font=\footnotesize,
+  flow/.style={-{Stealth[length=1.8mm]},draw=ink!70,line width=.75pt},
+  pane/.style={draw=##1!48,fill=##1!7,rounded corners=2pt,
+               align=center,text width=4.65cm,inner sep=4pt,minimum height=1.49cm}]
+  \node[pane=ink,text width=9.56cm,minimum height=1.00cm] (case) at (5.29,0)
+    {\textbf{Fixed sentence from the stale answer}\\
+    Novak Djokovic won the men's French Open title in 2016, defeating Andy Murray \texttt{[1]}.};
+  \node[pane=roberta] (writer) at (2.59,-2.02)
+    {\textbf{Writer's map}\\
+     2007 French Open\\
+     Entailment \TennisWriterScore{}\\
+     Below threshold};
+  \node[pane=bart] (planner) at (7.99,-2.02)
+    {\textbf{Planner's map}\\
+     2016 French Open, men's singles\\
+     Entailment \TennisPlannerScore{}\\
+     Above threshold};
+  \draw[flow] (case.south) -- (5.29,-.91) -| (writer.north);
+  \draw[flow] (5.29,-.91) -| (planner.north);
+  \node[align=center,text=ink] at (5.29,-3.44)
+    {The sentence contributes to the old-label-only rate.};
+\end{tikzpicture}
+\caption{The alternate lookup rescores one fixed sentence and citation
+from the Mistral stale answer for ASQA item \texttt{asqa:202}. The
+primary threshold was 0.5. The original mapping yields a passage about
+the relevant year. The writer mapping yields a different passage.}
+\label{fig:lookup}
+\end{figure}
+}

@@ -1,0 +1,135 @@
+\definecolor{studyink}{HTML}{223244}
+\definecolor{studyblue}{HTML}{1A6175}
+\definecolor{studygold}{HTML}{92501C}
+\definecolor{studygrid}{HTML}{DEE5E9}
+
+\tikzset{
+  flow/.style={draw=studyblue!65,fill=studyblue!6,rounded corners=2pt,
+    align=center,font=\scriptsize,text=studyink,inner sep=3pt,minimum height=8mm},
+  neutral/.style={flow,draw=studyink!36,fill=studyink!3},
+  endpoint/.style={flow,draw=studygold!70,fill=studygold!8},
+  branch/.style={-{Stealth[length=3pt]},draw=studyink!70,line width=.65pt},
+  plottext/.style={font=\footnotesize,text=studyink,inner sep=1pt},
+  bart/.style={draw=studyblue,fill=studyblue,line width=.95pt},
+  roberta/.style={draw=studygold,fill=white,line width=.85pt}
+}
+
+\newcommand{\ArchiveFigure}{%
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \node[neutral,text width=1.10cm] (question) at (.62,0) {Question};
+  \node[flow,text width=1.59cm] (breakdown) at (2.36,0) {\textbf{Breakdown}\\Queries and\\reasoning points};
+  \node[flow,text width=1.70cm] (reasoning) at (4.58,.66) {\textbf{Reasoning}\\Logical analysis};
+  \node[flow,text width=1.70cm] (retrieval) at (4.58,-.66) {\textbf{Scientific}\\Retrieved facts};
+  \node[flow,text width=1.53cm] (synthesis) at (6.88,0) {\textbf{Synthesis}\\Select key points};
+  \node[flow,text width=1.43cm] (creative) at (8.98,0) {\textbf{Creative}\\Rewrite in\\plain language};
+  \node[endpoint,text width=1.44cm] (answer) at (10.83,0) {Lay\\explanation};
+  \draw[branch] (question) -- (breakdown);
+  \draw[branch] (breakdown.east) -- (reasoning.west);
+  \draw[branch] (breakdown.east) -- (retrieval.west);
+  \draw[branch] (reasoning.east) -- (synthesis.west);
+  \draw[branch] (retrieval.east) -- (synthesis.west);
+  \draw[branch] (synthesis) -- (creative);
+  \draw[branch] (creative) -- (answer);
+\end{tikzpicture}
+\caption{The archived five-role pipeline. The reasoning and scientific roles supply material for synthesis, which selects points for the final plain-language rewrite.}
+\label{fig:archive}
+\end{figure}
+}
+
+\newcommand{\ConditionsFigure}{%
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \node[plottext,anchor=west,font=\scriptsize\bfseries] at (0,.52) {Condition};
+  \node[plottext,font=\scriptsize\bfseries] at (3.18,.52) {Context};
+  \node[plottext,font=\scriptsize\bfseries] at (6.12,.52) {First call};
+  \node[plottext,font=\scriptsize\bfseries] at (9.64,.52) {Second call};
+  \foreach \y/\rowname in {0/Direct,-.82/Single-pass RAG,-1.64/Draft revision,-2.46/Evidence planning}
+    \node[plottext,anchor=west,font=\scriptsize] at (0,\y) {\rowname};
+  \node[neutral,text width=1.95cm] (question) at (3.18,0) {Question only};
+  \node[neutral,text width=1.95cm] (evidence) at (3.18,-1.64) {Question + five\\fixed passages};
+  \node[endpoint,text width=2.22cm,minimum height=6mm] (direct) at (6.12,0) {Write explanation};
+  \node[endpoint,text width=2.22cm,minimum height=6mm] (rag) at (6.12,-.82) {Write cited explanation};
+  \node[flow,text width=2.22cm,minimum height=6mm] (draft) at (6.12,-1.64) {Reuse the RAG draft};
+  \node[flow,text width=2.22cm,minimum height=6mm] (plan) at (6.12,-2.46) {Plan cited facts};
+  \node[endpoint,text width=2.77cm,minimum height=6mm] (revise) at (9.64,-1.64) {Check and revise draft};
+  \node[endpoint,text width=2.77cm,minimum height=6mm] (write) at (9.64,-2.46) {Check notes and write};
+  \draw[branch] (question) -- (direct);
+  \draw[draw=studyink!70,line width=.65pt] (evidence.east) -- (4.53,-1.64)
+    (4.53,-.82) -- (4.53,-2.46);
+  \draw[branch] (4.53,-.82) -- (rag);
+  \draw[branch] (4.53,-1.64) -- (draft);
+  \draw[branch] (4.53,-2.46) -- (plan);
+  \draw[branch,densely dashed] (rag.south) -- (draft.north);
+  \draw[branch] (draft) -- (revise);
+  \draw[branch] (plan) -- (write);
+\end{tikzpicture}
+\caption{The four controlled conditions. The three retrieval conditions shared the same ordered passages. Both second calls received the original passages, and the dashed arrow shows reuse of the single-pass answer as the revision draft.}
+\label{fig:conditions}
+\end{figure}
+}
+
+\newcommand{\EffectAxis}[4]{%
+  \foreach \tick in {#4} {
+    \draw[studygrid,line width=.4pt] (\tick,.55) -- (\tick,#3);
+    \node[plottext,anchor=north] at (\tick,.42) {\tick};
+  }
+  \draw[studyink!65,densely dashed,line width=.6pt] (0,.55) -- (0,#3);
+  \draw[studyink!55,line width=.5pt] (#1,.55) -- (#2,.55);
+}
+
+\newcommand{\EffectMark}[5]{%
+  \draw[#5] (#3,#1) -- (#4,#1)
+    (#3,{#1-.06}) -- (#3,{#1+.06})
+    (#4,{#1-.06}) -- (#4,{#1+.06});
+  \draw[#5] (#2,#1) circle[radius=1.55pt];
+}
+
+\newcommand{\EffectLegend}{%
+  \begin{tikzpicture}[x=1cm,y=1cm,baseline=-.20cm]
+    \draw[bart] (0,0) circle[radius=1.55pt];
+    \node[plottext,anchor=west] at (.13,0) {BART};
+    \draw[roberta] (1.19,0) circle[radius=1.55pt];
+    \node[plottext,anchor=west] at (1.32,0) {RoBERTa};
+  \end{tikzpicture}%
+}
+
+\newcommand{\PlanningFigure}{%
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=.154cm,y=.56cm]
+  \node[plottext,font=\scriptsize\bfseries] at (0,3.74) {Citation support};
+  \node[plottext,font=\scriptsize\bfseries] at (31,3.74) {Reference-claim coverage};
+  \foreach \y/\rowname in {3/Llama 3.2 3B,2/Mistral 7B,1/Pooled}
+    \node[plottext,anchor=east] at (-14,\y) {\rowname};
+  \EffectAxis{-13}{13}{3.42}{-10,-5,0,5,10}
+  \PlanSupportMarks
+  \begin{scope}[shift={(31,0)}]
+    \EffectAxis{-13}{13}{3.42}{-10,-5,0,5,10}
+    \PlanCoverageMarks
+  \end{scope}
+  \node[plottext] at (15.5,-.29) {Change in percentage points};
+\end{tikzpicture}\par
+\EffectLegend
+\caption{Evidence planning minus draft revision on the same questions. Points show mean paired differences and bars show nominal 95\% question-bootstrap intervals. Pooled effects weight the two checkpoints equally.}
+\label{fig:planning}
+\end{figure}
+}
+
+\newcommand{\CueFigure}{%
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=.218cm,y=.61cm]
+  \node[plottext,anchor=east] at (-14.1,2) {Citation support};
+  \node[plottext,anchor=east] at (-14.1,1) {Reference-claim coverage};
+  \EffectAxis{-13}{13}{2.40}{-10,-5,0,5,10}
+  \CueEffectMarks
+  \node[plottext] at (0,-.29) {Change in percentage points};
+\end{tikzpicture}\par
+\EffectLegend
+\caption{Effect of appending the citation-transfer instruction on \CueQuestionCount{} separate Llama questions. Points show mean paired differences and bars show nominal 95\% question-bootstrap intervals.}
+\label{fig:cue}
+\end{figure}
+}

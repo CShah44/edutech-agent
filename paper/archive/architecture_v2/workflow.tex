@@ -1,0 +1,61 @@
+\newcommand{\architecturefigure}{%
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[
+  font=\footnotesize,
+  flow/.style={-{Stealth[length=2mm]},draw=ink!80,line width=.7pt},
+  stage/.style={draw=agent!68,fill=agent!8,rounded corners=2pt,align=center,
+                minimum height=.96cm,minimum width=##1,inner sep=4pt},
+  baseline/.style={stage=##1,draw=direct!57,fill=direct!8},
+  band/.style={anchor=west,font=\footnotesize\bfseries,text=ink},
+  data/.style={font=\scriptsize,fill=white,inner sep=1.8pt,text=ink}]
+  \draw[ink!20] (0,.16) -- (10.65,.16);
+  \node[band] at (0,.45) {Single-pass system};
+  \node[baseline=1.48cm] (sq) at (1.48,-.48) {Question};
+  \node[baseline=2.95cm] (gen) at (5.18,-.48)
+     {\textbf{Direct generation}\\Plain-language prompt};
+  \node[baseline=2.05cm] (sa) at (9.10,-.48)
+     {\textbf{Explanation}\\Length as needed};
+  \draw[flow] (sq) -- (gen);
+  \draw[flow] (gen) -- (sa);
+
+  \draw[ink!20] (0,-1.52) -- (10.65,-1.52);
+  \node[band] at (0,-1.24) {Five-agent system};
+  \node[band] at (0,-2.13) {Plan};
+  \node[band] at (0,-4.06) {Analyze};
+  \node[band] at (0,-5.87) {Select};
+  \node[band] at (0,-7.08) {Write};
+  \node[stage=3.05cm] (plan) at (5.27,-2.20)
+     {\textbf{1. Breakdown}\\Split the question};
+  \node[stage=2.35cm] (reason) at (3.15,-4.06)
+     {\textbf{2. Reasoning}\\Map mechanisms};
+  \node[stage=2.35cm] (facts) at (6.27,-4.06)
+     {\textbf{3. Scientific}\\Extract facts};
+  \node[baseline=2.15cm] (retrieve) at (9.35,-4.06)
+     {\textbf{Retrieval}\\OpenThoughts\\Wikipedia};
+  \node[stage=3.35cm] (synth) at (5.27,-5.87)
+     {\textbf{4. Synthesis}\\Select and order points};
+  \node[stage=3.35cm] (write) at (5.27,-7.08)
+     {\textbf{5. Creative}\\Use everyday language};
+  \node[stage=2.04cm] (answer) at (9.42,-7.08)
+     {\textbf{Explanation}\\Short answer};
+
+  \draw[flow] (plan.south) -- (5.27,-2.98) -- 
+     node[data,above]{reasoning points} (3.15,-2.98) -- (reason.north);
+  \draw[flow] (5.27,-2.98) -- 
+     node[data,above]{search queries} (9.35,-2.98) -- (retrieve.north);
+  \draw[flow] (retrieve.west) -- (facts.east);
+  \draw[flow] (reason.south) -- (3.15,-5.05) --
+    node[data,above]{mechanisms} (4.56,-5.05) -- (synth.north -| 4.56,0);
+  \draw[flow] (facts.south) -- (6.27,-5.05) --
+    node[data,above]{facts} (5.98,-5.05) -- (synth.north -| 5.98,0);
+  \draw[flow] (synth) -- (write);
+  \draw[flow] (write) -- (answer);
+\end{tikzpicture}
+\caption{Inputs and intermediate outputs for the two systems. The
+five-agent system used one checkpoint for all its roles. The reasoning and
+scientific roles ran in parallel after retrieval. The writing stage received
+the original question and the selected points.}
+\label{fig:architecture}
+\end{figure}
+}

@@ -1,0 +1,68 @@
+\newcommand{\handofffigure}{%
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[
+  font=\footnotesize,
+  header/.style={font=\footnotesize\bfseries,text=ink},
+  labelbox/.style={draw=##1!45,fill=##1!8,rounded corners=2pt,
+                   minimum width=1.1cm,minimum height=.5cm},
+  patharrow/.style={-{Stealth[length=1.8mm]},draw=ink!60,line width=.65pt}]
+  \node[header,anchor=west] at (0,0) {Retrieved passage};
+  \node[header] at (6.6,0) {Planner label};
+  \node[header] at (9.0,0) {Writer label};
+  \draw[ink!25] (0,-.21) -- (10.48,-.21);
+  \node[anchor=west] at (0,-.63) {First dashboard cassette player in 1968};
+  \node[anchor=west] at (0,-1.24) {Launch of prerecorded music cassettes};
+  \node[labelbox=bart] (p2) at (6.6,-.63) {\texttt{[2]}};
+  \node[labelbox=bart] (w1) at (9.0,-.63) {\texttt{[1]}};
+  \node[labelbox=roberta] (p3) at (6.6,-1.24) {\texttt{[3]}};
+  \node[labelbox=roberta] (w2) at (9.0,-1.24) {\texttt{[2]}};
+  \draw[patharrow] (p2) -- (w1);
+  \draw[patharrow] (p3) -- (w2);
+  \draw[ink!25] (0,-1.66) -- (10.48,-1.66);
+  \node[header,anchor=west] at (0,-1.96) {Same generated claim};
+  \node[anchor=west] at (0,-2.34)
+    {The first cassette player for car dashboards appeared in 1968.};
+  \node[anchor=west,text=roberta] at (0,-2.88)
+    {\textbf{Stale notes}};
+  \node[anchor=east,text=roberta] at (4.8,-2.88) {Cites \texttt{[2]}};
+  \node[anchor=west] at (5.05,-2.88) {Points to the music launch passage};
+  \node[anchor=west,text=bart] at (0,-3.32)
+    {\textbf{Translated notes}};
+  \node[anchor=east,text=bart] at (4.8,-3.32) {Cites \texttt{[1]}};
+  \node[anchor=west] at (5.05,-3.32) {Points to the passage supporting the date};
+\end{tikzpicture}
+\caption{Citation handoff in an actual Nemotron answer pair for ASQA item
+\texttt{asqa:271}. Shown are two of the five available passages. The stale
+answer reused the planner's number, which was assigned to a different
+passage in the writer's prompt. The translated answer cited the passage
+containing the date. Passage descriptions are paraphrased.}
+\label{fig:handoff}
+\end{figure}
+}
+
+\newcommand{\meansfigure}{%
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[x=.155cm,y=.50cm,font=\footnotesize]
+  \foreach \x in {0,10,20,30,40,50} {
+    \draw[ink!18] (\x,.48) -- (\x,4.5);
+    \node[anchor=north] at (\x,.43) {\x};
+  }
+  \foreach \label/\y/\score/\tone in {
+    Aligned/4/\AlignedSupport/bart!65,
+    Stale/3/\StaleSupport/roberta,
+    Translated/2/\TranslatedSupport/bart,
+    Stripped/1/\StrippedSupport/bart!48} {
+    \node[anchor=east] at (-1,\y) {\label};
+    \fill[\tone] (0,{\y-.21}) rectangle (\score,{\y+.21});
+    \node[anchor=west,font=\footnotesize\bfseries] at (\score,\y) {\score\%};
+  }
+  \node at (25,-.70) {Mean citation support (\%)};
+\end{tikzpicture}
+\caption{Absolute citation support by writer condition under BART-large-MNLI.
+The four conditions used the same passage text and plan content within each
+question and model.}
+\label{fig:means}
+\end{figure}
+}

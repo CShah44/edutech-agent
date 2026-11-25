@@ -1,0 +1,25 @@
+\newcommand{\meansfigure}{%
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[x=.155cm,y=.50cm,font=\footnotesize]
+  \foreach \x in {0,10,20,30,40,50} {
+    \draw[ink!18] (\x,.48) -- (\x,4.5);
+    \node[anchor=north] at (\x,.43) {\x};
+  }
+  \foreach \label/\y/\score/\tone in {
+    Aligned/4/\AlignedSupport/bart!65,
+    Stale/3/\StaleSupport/roberta,
+    Translated/2/\TranslatedSupport/bart,
+    Stripped/1/\StrippedSupport/bart!48} {
+    \node[anchor=east] at (-1,\y) {\label};
+    \fill[\tone] (0,{\y-.21}) rectangle (\score,{\y+.21});
+    \node[anchor=west,font=\footnotesize\bfseries] at (\score,\y) {\score\%};
+  }
+  \node at (25,-.70) {Mean citation support (\%)};
+\end{tikzpicture}
+\caption{Absolute citation support by writer condition under BART-large-MNLI.
+The four conditions used the same passage text and plan content within each
+question and model.}
+\label{fig:means}
+\end{figure}
+}

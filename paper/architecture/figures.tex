@@ -1,0 +1,107 @@
+\newcommand{\wordpair}[4]{%
+  \node[anchor=east] at (-11,#2) {#1};
+  \draw[agent,line width=2.7pt] (0,{#2-.13}) -- (#4,{#2-.13});
+  \draw[direct,line width=2.7pt] (0,{#2+.13}) -- (#3,{#2+.13});
+}
+\newcommand{\lengthfigure}{%
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[x=.0146cm,y=.43cm,font=\footnotesize]
+  \foreach \x in {0,100,...,500} {
+    \draw[ink!16] (\x,.5) -- (\x,7.5);
+    \node[anchor=north] at (\x,.42) {\x};
+  }
+  \node at (250,-.65) {Mean words per answer};
+  \draw[direct,line width=2.7pt] (28,8.12) -- (55,8.12);
+  \node[anchor=west] at (62,8.12) {Single pass};
+  \draw[agent,line width=2.7pt] (240,8.12) -- (267,8.12);
+  \node[anchor=west] at (274,8.12) {Five agents};
+  \WordPoints
+\end{tikzpicture}
+\caption{Answer lengths in the archived \LengthCount{}-output sample per
+configuration. Each multi-agent configuration used fewer words on average.}
+\label{fig:length}
+\end{figure}
+}
+
+\newcommand{\effectpoint}[4]{%
+  \draw[agent,line width=.85pt] (#2,#1) -- (#3,#1)
+    (#2,{#1-.12}) -- (#2,{#1+.12}) (#3,{#1-.12}) -- (#3,{#1+.12});
+  \fill[agent] (#4,#1) circle[radius=1.6pt];
+}
+\newcommand{\judgesfigure}{%
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[y=.49cm,font=\footnotesize]
+  \foreach \name [count=\i] in {Qwen2.5 7B,Mistral 7B,Gemma 7B-IT,
+      Llama 3.2 3B,Qwen2.5 3B,Gemma 2 2B-IT,Llama 3.2 1B}
+    \node[anchor=east] at (0,\i) {\name};
+
+  \begin{scope}[xshift=1.40cm,x=15cm]
+  \node[font=\footnotesize\bfseries] at (.045,8.04) {GPT-4.1 accuracy};
+  \foreach \x/\label in {-.05/$-.05$,0/0,.05/$.05$,.10/$.10$} {
+    \draw[ink!18] (\x,.55) -- (\x,7.5);
+    \node[anchor=north] at (\x,.48) {\label};
+  }
+  \draw[ink!65] (0,.55) -- (0,7.5);
+  \AccuracyPoints
+  \end{scope}
+
+  \begin{scope}[xshift=5.43cm,x=1.13cm]
+  \node[font=\footnotesize\bfseries] at (.49,8.04) {Llama-3.3-70B overall};
+  \foreach \x in {-1,0,1,2} {
+    \draw[ink!18] (\x,.55) -- (\x,7.5);
+    \node[anchor=north] at (\x,.48) {\x};
+  }
+  \draw[ink!65] (0,.55) -- (0,7.5);
+  \OverallPoints
+  \end{scope}
+  \node at (3.43,-.78) {Paired difference in score (five agents minus single pass)};
+\end{tikzpicture}
+\caption{Matched mean differences and nominal 95\% bootstrap intervals.
+Points to the right of zero favor the five-agent configuration. The two
+judges used different score scales.}
+\label{fig:judges}
+\end{figure}
+}
+
+
+\newcommand{\overlapdot}[3]{%
+  \draw[ink!36,line width=1.05pt] (#2,#1)--(#3,#1);
+  \draw[direct,line width=.85pt,fill=white] (#2,#1) circle[radius=2.3pt];
+  \fill[agent] (#3,#1) circle[radius=2.3pt];
+}
+\newcommand{\overlapfigure}{%
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[y=.52cm,font=\footnotesize]
+  \foreach \name [count=\i] in {Qwen2.5 7B,Mistral 7B,Gemma 7B-IT,
+      Llama 3.2 3B,Qwen2.5 3B,Gemma 2 2B-IT,Llama 3.2 1B}
+    \node[anchor=east] at (0,\i) {\name};
+  \begin{scope}[xshift=.38cm,x=27cm]
+    \node[font=\footnotesize\bfseries] at (.065,8.12) {ROUGE-1};
+    \foreach \x/\tick in {0/.13,.04/.17,.08/.21,.12/.25} {
+      \draw[ink!20] (\x,.53)--(\x,7.48);
+      \node[anchor=north] at (\x,.49) {\tick};
+    }
+    \RougeDots
+  \end{scope}
+  \begin{scope}[xshift=4.34cm,x=21cm]
+    \node[font=\footnotesize\bfseries] at (.082,8.12) {BERTScore F1};
+    \foreach \x/\tick in {0/.38,.05/.43,.10/.48,.15/.53} {
+      \draw[ink!20] (\x,.53)--(\x,7.48);
+      \node[anchor=north] at (\x,.49) {\tick};
+    }
+    \BertDots
+  \end{scope}
+  \draw[direct,line width=.85pt,fill=white] (1.36,-.72) circle[radius=2.3pt];
+  \node[anchor=west] at (1.48,-.72) {Single pass};
+  \fill[agent] (4.3,-.72) circle[radius=2.3pt];
+  \node[anchor=west] at (4.42,-.72) {Five agents};
+\end{tikzpicture}
+\caption{Configuration means for reference overlap. Each segment connects
+the two means for a checkpoint. The panels use different score ranges.
+Table~\ref{tab:overlap} gives the exact means.}
+\label{fig:overlap}
+\end{figure}
+}

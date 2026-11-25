@@ -1,0 +1,398 @@
+\documentclass[runningheads]{llncs}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,booktabs,tikz,microtype}
+\usetikzlibrary{arrows.meta}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Multi-Agent and Single-Pass Generation for Simplified Explanations on ELI5},
+  pdfsubject={Empirical comparison of systems for plain-language question answering}}
+\definecolor{agent}{HTML}{08756F}
+\definecolor{direct}{HTML}{526477}
+\definecolor{ink}{HTML}{182B3A}
+\input{results-data}
+\input{workflow}
+\input{figures}
+
+\begin{document}
+\title{Multi-Agent and Single-Pass Generation for Simplified Explanations on ELI5}
+\titlerunning{Multi-Agent and Single-Pass Generation on ELI5}
+\author{Anonymous Authors}
+\authorrunning{Anonymous Authors}
+\institute{}
+\maketitle
+
+\begin{abstract}
+Plain-language answers must explain unfamiliar concepts clearly while
+covering the information needed to answer the question. We compared direct,
+single-pass prompting with a five-agent workflow that broke down questions,
+retrieved evidence, outlined mechanisms, selected key points, and wrote a
+short answer. Both systems were evaluated on Explain Like I'm Five (ELI5)
+questions using \CheckpointCount{} language-model checkpoints. Across
+approximately \MaxAutoCount{} answers per configuration, mean unigram overlap
+(ROUGE-1) rose from \BaseRouge{} to \AgentRouge{} and mean BERTScore F1 rose
+from \BaseBert{} to \AgentBert{}. In a separate length sample, answers
+averaged \BaseWords{} words with single-pass prompting and \AgentWords{}
+words with five agents. Two language-model judges favored the multi-agent
+system on some checkpoints and differed on others. The comparison
+quantifies the behavior of a retrieval-assisted, length-targeted workflow
+relative to direct prompting. The observed gains in reference similarity and
+concision establish an end-to-end benchmark for experiments that isolate
+individual design choices.
+\keywords{Plain-language explanations \and Multi-agent systems \and
+Long-form question answering \and Retrieval-augmented generation}
+\end{abstract}
+
+\section{Introduction}
+
+An accessible explanation needs to select the facts that answer the question,
+connect them in a meaningful order, and express them in familiar language.
+These requirements can compete for space in a short answer. For example,
+a question about what a legislative seat means can be answered with an
+analogy about chairs. A useful explanation also connects the term to elected
+representation. The Explain Like I'm Five (ELI5) corpus provides community
+questions and answers that make this distinction concrete
+\cite{fan2019eli5}.
+
+We evaluated two complete systems on the same task. The single-pass system
+asked a language model to produce a plain-language answer in one generation.
+The five-agent system used the same checkpoint for task-specific stages and
+added external retrieval. It organized evidence and reasoning before asking a
+final stage to write the explanation. The comparison addresses a practical
+choice between a direct prompt and a staged system with retrieval and an
+explicit brevity instruction.
+
+We measure answer length, similarity to community references, and
+reference-informed judge scores. The study contributes a five-role workflow
+for generating short explanations and an end-to-end comparison across
+\ConfigCount{} generation configurations. The paired reanalysis matches
+questions within each checkpoint and judge, so a comparison uses the same
+question on both sides. An audit of the original human rating sheets
+establishes the scope of that evidence. Together, these analyses show where
+the five-agent system changed output properties consistently and where the
+judges' conclusions depended on the checkpoint or rubric.
+
+\section{Related Work}
+
+\paragraph{Explaining open-ended questions.}
+Fan et al.\ introduced ELI5 as a benchmark for long-form question answering
+\cite{fan2019eli5}. Krishna et al.\ documented weak grounding and problems
+with overlap-based evaluation and dataset splits in ELI5
+\cite{krishna2021hurdles}. Su et al.\ integrated machine reading with
+generation to improve long-form answer faithfulness
+\cite{su2022read}. These findings motivate using several measures and
+distinguishing reference similarity from factual support.
+
+\paragraph{Retrieval and staged generation.}
+Retrieval-augmented generation (RAG) conditions language models on external
+documents \cite{lewis2020rag}. Fusion-in-Decoder aggregates evidence from
+multiple passages for open-domain question answering
+\cite{izacard2021fid}. MetaGPT demonstrated a role-based workflow for
+software development \cite{metagpt}. The present study evaluates a
+role-based design for lay explanation across \CheckpointCount{} checkpoints.
+
+\section{Systems}
+
+\architecturefigure
+
+The two systems used the same task and checkpoint labels. Their evidence
+access, prompts, generation schedules, and answer-length instructions
+differed (Table~\ref{tab:system-settings}). This design estimates the
+difference between the two complete configurations.
+
+\begin{table}[tb]
+\centering
+\caption{Generation settings for the two evaluated systems. The writing
+target is a prompt instruction.}
+\label{tab:system-settings}
+\begin{tabular}{lll}
+\toprule
+Setting & Single pass & Five agents \\
+\midrule
+Retrieved evidence & None & Wikipedia and OpenThoughts \\
+Requests per question & One & Five in four batch stages \\
+Writing input & Question & Question and selected points \\
+Length instruction & As needed & Target 400--600 characters \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Single-pass prompting}
+
+The baseline received the question and a prompt requesting everyday
+vocabulary, familiar comparisons, and a story-like explanation. The prompt
+allowed the answer to be as long as needed for coverage. The model produced the
+answer in one generation without retrieved context.
+
+\subsection{Five-agent workflow}
+
+An agent denotes one prompt-defined role in the workflow. The same language
+model checkpoint served all five roles for a given configuration.
+Figure~\ref{fig:architecture} shows the two paths.
+
+\paragraph{Breakdown.}
+The first stage produced search queries and reasoning points. The queries
+targeted definitions, mechanisms, or examples. The reasoning points broke
+the question into relationships to explain.
+
+\paragraph{Reasoning and scientific extraction.}
+The reasoning stage outlined mechanisms from the proposed points. The
+scientific extraction stage received text from Wikipedia page-title lookups
+and hybrid retrieval over problems, reasoning traces, and solutions in
+OpenThoughts-114k \cite{openthoughts}. The batch implementation used the
+first three generated queries for OpenThoughts and the first two for
+Wikipedia. For each OpenThoughts query, it formed the union of the
+top five results from lexical BM25 matching and the top five from cosine
+similarity using all-MiniLM-L6-v2 embeddings \cite{reimers2019sentencebert}.
+It retained up to five elements from that union and capped the combined
+retrieval context at 8,000 characters in the extraction prompt. The prompt
+requested facts grounded in that context and allowed the model to flag
+evidence gaps.
+
+\paragraph{Synthesis and writing.}
+The synthesis prompt asked the model to assess the relevance and reliability
+of the reasoning and extracted facts and to select four to six points.
+The specified strategies favored reasoning when the facts were weak,
+favored facts when the extracted evidence was useful, or used a balanced
+mix. The proportions were prompt instructions. The synthesis schema
+constrained the strategy name and stored the selected points. It provided
+no independent verification of the facts. The creative role received these
+points and the original question and rewrote them in everyday language. Its
+prompt specified a 400--600 character target, which the model could exceed.
+
+\paragraph{Execution.}
+The batch implementation used vLLM \cite{kwon2023vllm}. Within a batch of
+questions, it dispatched the reasoning and scientific prompts together after
+retrieval. Breakdown, analysis, synthesis, and writing formed four
+generation stages. Each question still required generation in five roles.
+
+\section{Evaluation}
+
+\subsection{Corpus and checkpoints}
+
+The archived runs used the English \texttt{sentence-transformers/eli5}
+distribution of Reddit questions and community answers \cite{eli5dataset}.
+Community answers vary in detail and quality, and the overlap of benchmark
+items with model pretraining data is unknown. The same \CheckpointCount{}
+checkpoint labels were represented in each system, covering Llama, Gemma,
+Qwen, and Mistral from 1B to 7B parameters, for \ConfigCount{}
+generation configurations.
+
+\subsection{Reference overlap and output length}
+
+ROUGE-1 measured unigram overlap, and BERTScore F1 measured similarity from
+contextual token embeddings \cite{lin2004rouge,zhang2020bertscore}. The
+archived summaries contained \MinAutoCount{} to \MaxAutoCount{} scores per
+system and checkpoint for both measures. The evaluator scored answers
+against their available references. We report configuration means and their
+unweighted average over checkpoints. The archived length analysis separately
+recorded whitespace-delimited word counts for \LengthCount{} outputs per
+configuration.
+
+\subsection{Language-model judges}
+
+GPT-4.1 supplied the reference-based RAGAS Answer Accuracy score on a
+0--1 scale \cite{openai2025gpt41,ragas}. Llama-3.3-70B-Instruct supplied an
+overall score on a 1--10 scale, using a rubric covering correctness,
+completeness, and ELI5 quality. Its scoring prompt included up to three
+references and at most the first 3,000 characters of the answer. The judge
+archives contained \SampledScores{} scored rows per configuration.
+The two judge scores measure different quantities and are reported on
+their respective scales. The Llama judge also recorded three separate
+ratings on the same 1--10 scale. We summarize these ratings on the matched
+pairs to examine whether changes in judged accessibility followed changes
+in judged completeness or correctness.
+
+We matched rows by question ID and case-folded, whitespace-normalized
+question text within each checkpoint and judge. The estimate is the mean
+paired difference, with nominal 95\% percentile bootstrap intervals from
+\BootstrapCount{} resamples of the matched questions. We also computed
+two-sided signed-rank tests using exact sign permutations of nonzero
+differences, then applied the Holm adjustment across the \TestCount{}
+available checkpoint--judge tests. The intervals and the signed-rank
+tests describe the archived matched sets.
+
+\subsection{Audit of human rating materials}
+
+Two raters used a randomized A/B sheet for \RaterPresentations{} pair
+presentations spanning \RaterQuestions{} distinct question IDs. The archive
+contained \RaterCut{} displayed answers capped at 120 characters,
+\RaterFallback{} short fallback strings, and \RaterRefs{} nonblank
+references. The mean quadratic-weighted Cohen's kappa across the rubric
+and answer positions was $\RaterKappa$. The ratings therefore describe the
+displayed text. The main evaluation draws on the automated comparisons
+and leaves full-answer human assessment open.
+
+\section{Results}
+
+\subsection{The staged outputs were shorter at every checkpoint}
+
+In the length sample, the mean across checkpoints fell from \BaseWords{}
+to \AgentWords{} words, a reduction of \ShorterPercent\%. Each of the
+\ShorterCount{} checkpoints produced shorter answers on average in the
+multi-agent configuration (Fig.~\ref{fig:length}). The final writing prompt
+requested brevity, so the measured reduction describes how the full
+configuration performed under that instruction. The degree of shortening
+varied across checkpoints. Gemma 7B-IT already produced the shortest
+single-pass answers on average, while Qwen2.5 7B produced the longest.
+Their mean lengths were close in the five-agent configuration.
+
+\lengthfigure
+
+\subsection{Reference overlap increased at every checkpoint}
+
+Both overlap metrics increased for all \ImprovedOverlapCount{} checkpoints
+(Fig.~\ref{fig:overlap} and Table~\ref{tab:overlap}). Mean ROUGE-1 increased
+from \BaseRouge{} to \AgentRouge{}, and mean BERTScore F1 increased from
+\BaseBert{} to \AgentBert{}. Qwen2.5 7B had the lowest single-pass mean
+on both metrics and the largest absolute increase. Gemma 7B-IT had the
+highest single-pass mean on both and the smallest increase. The metrics
+measure similarity to community references and give limited information
+about factual support or reader comprehension.
+
+\overlapfigure
+
+\begin{table}[tb]
+\centering
+\caption{Full-scale reference overlap. Values are means for each generation
+configuration. The macro mean gives equal weight to checkpoints.}
+\label{tab:overlap}
+\begin{tabular}{lrrrr}
+\toprule
+& \multicolumn{2}{c}{ROUGE-1} & \multicolumn{2}{c}{BERTScore F1}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Checkpoint & Single pass & Five agents & Single pass & Five agents \\
+\midrule
+\MetricRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Matched judge results varied by checkpoint}
+
+Qwen2.5 3B improved on both judge outcomes after the Holm adjustment.
+Gemma 2 2B-IT improved on the Llama judge's overall score after adjustment.
+Other estimates were smaller or varied in direction by judge. For example,
+Mistral's estimate was negative on GPT-4.1 Answer Accuracy and positive
+on Llama overall. Qwen2.5 7B showed the reverse pattern. The GPT-4.1
+archive yielded no matched questions for Llama 3.2 1B. The Llama judge
+yielded half as many matched pairs for that checkpoint as for the other
+checkpoints. Table~\ref{tab:judges} reports the estimates and pair counts.
+Figure~\ref{fig:judges} shows the corresponding uncertainty.
+
+\judgesfigure
+
+\begin{table}[tb]
+\centering\small
+\caption{Judge scores on matched questions. The arrows run from single-pass
+to multi-agent means. $\Delta$ is the paired mean difference. Stars mark
+Holm-adjusted signed-rank $p<0.05$. Each judge retains its original scale.}
+\label{tab:judges}
+\begin{tabular}{lrrrrrr}
+\toprule
+& \multicolumn{3}{c}{GPT-4.1 Answer Accuracy} &
+  \multicolumn{3}{c}{Llama-3.3-70B overall} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Checkpoint & Pairs & Mean scores & $\Delta$ & Pairs & Mean scores & $\Delta$ \\
+\midrule
+\JudgeRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{The Llama judge scored different dimensions separately}
+
+Table~\ref{tab:dimensions} reports paired mean changes in the individual
+ratings. For Gemma 7B-IT, the judge gave the staged answers higher mean
+correctness and completeness scores and lower ELI5 quality scores.
+The overall score barely changed. Qwen2.5 7B's scores fell on all three
+dimensions. These patterns show why a single overall rating can obscure
+changes in specific aspects of an explanation. The individual ratings
+describe one judge's rubric and leave reader comprehension open.
+
+\begin{table}[tb]
+\centering
+\setlength{\tabcolsep}{7pt}
+\caption{Descriptive matched mean changes in the Llama-3.3-70B rubric,
+calculated as five agents minus single pass on the 1--10 scale.}
+\label{tab:dimensions}
+\begin{tabular}{lrrrr}
+\toprule
+Checkpoint & Pairs & Correctness & Completeness & ELI5 quality \\
+\midrule
+\DimensionRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{One question yielded opposite results across checkpoints}
+
+Figure~\ref{fig:example} shows excerpts from an archived question asking
+what a seat means in elections. With Qwen2.5 3B, the single-pass response
+opened with an analogy and the five-agent answer immediately described
+representation. With Qwen2.5 7B, the direct answer used a clubhouse
+analogy and explained why having more seats matters to parties. The
+five-agent answer described a seat as being a team captain, an analogy
+that can blur the distinction between holding a seat and leading a party.
+The direction of the GPT-4.1 score change reversed across these two
+checkpoints on the same item. The examples illustrate differences in
+content and ordering. The judge scores summarize the recorded responses.
+
+\examplefigure
+
+\section{Discussion and Limitations}
+
+The clearest result is the combination of shorter outputs and greater
+reference overlap across checkpoints. Gains on the two model-judged outcomes
+were more selective. This combination matters for explanation systems
+because fitting a short format and covering reference content are distinct
+goals. Whether the resulting explanations support learning requires
+evaluation with readers.
+
+Several design choices changed together. The multi-agent system had access to
+external evidence, used several generation steps, and received an explicit
+short-answer instruction. Its scores characterize the joint effect of these
+choices as implemented. A direct prompt given the same evidence and length
+instruction would establish a closer control. A subsequent comparison could
+hold the total token budget fixed and vary whether intermediate evidence
+and reasoning outputs are passed to a separate writer.
+
+\paragraph{What the evaluation establishes.}
+Multiple valid explanations can use different facts or analogies. The
+automated scores can favor reference-like phrasing and miss unsupported
+claims. The matched judge subsets are small relative to the main evaluation
+and incomplete for one checkpoint. An answer can name the correct concepts
+while leaving their relationship unclear. A full-answer rating protocol
+could assess whether a response covers the mechanism, whether its claims
+are accurate, and whether its analogy introduces a misconception. A task
+asking non-specialist readers to explain a mechanism in their own words
+would measure comprehension more directly.
+
+\paragraph{Transfer to other settings.}
+The four-stage batching plan applies to different question sets. Its
+throughput depends on retrieval conditions, the checkpoint, and hardware.
+A comparison of quality and cost requires matched token and wall-clock
+measurements. OpenThoughts passages can offer relevant reasoning patterns.
+The evaluation leaves the factual reliability of those passages and
+their contribution to the final answers unresolved.
+
+\section{Conclusion}
+
+Across \CheckpointCount{} checkpoints, the retrieval-assisted five-agent
+ELI5 system produced shorter explanations and achieved higher reference
+overlap than direct prompting. The paired judge comparisons identified
+improvements for specific checkpoints and quantified uncertainty elsewhere.
+These results provide an end-to-end benchmark for a concise explanation
+workflow and motivate comparisons that hold retrieval and length fixed.
+
+\paragraph{Reproducibility.}
+The analysis uses per-configuration reference-metric summaries, the archived
+word-count analysis, question-indexed judge scores, and the audit of the
+human rating sheet. The tables and quantitative figures are generated from
+these artifacts. The paired reanalysis requires the archived judge scores
+and matching question identifiers and text.
+
+\paragraph{AI assistance.}
+Generative AI assisted the manuscript drafting, analysis, and illustrations.
+
+\bibliographystyle{splncs04}
+\bibliography{references}
+\end{document}

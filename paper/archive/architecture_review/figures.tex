@@ -1,0 +1,140 @@
+\newcommand{\architecturefigure}{%
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[
+  font=\footnotesize,
+  flow/.style={-{Stealth[length=2mm]},line width=.65pt,draw=ink!70},
+  stage/.style={draw=agent!50,fill=agent!7,rounded corners=2pt,align=center,
+                minimum width=1.78cm,minimum height=.87cm,inner sep=3pt},
+  single/.style={stage,draw=direct!55,fill=direct!8},
+  evidence/.style={stage,draw=direct!50,fill=white,minimum height=.65cm},
+  output/.style={font=\footnotesize\bfseries,text=ink,align=center}]
+  \node[output,anchor=west] at (0,0) {Single pass};
+  \node[align=center] (q1) at (1.05,-.78) {ELI5\\question};
+  \node[single,minimum width=3.1cm] (one) at (4.27,-.78)
+    {\textbf{Direct prompt}\\Explain in plain language};
+  \node[output] (a1) at (9.75,-.78) {Answer};
+  \draw[flow] (q1) -- (one);
+  \draw[flow] (one) -- (a1);
+  \draw[ink!20] (0,-1.38) -- (10.5,-1.38);
+
+  \node[output,anchor=west] at (0,-1.74) {Five agents};
+  \node[align=center] (q2) at (.56,-3) {ELI5\\question};
+  \node[stage] (breakdown) at (2.34,-3)
+    {\textbf{Breakdown}\\Plan queries};
+  \node[stage] (reason) at (4.72,-2.46)
+    {\textbf{Reasoning}\\Outline logic};
+  \node[stage] (science) at (4.72,-3.55)
+    {\textbf{Scientific}\\Extract facts};
+  \node[stage] (synth) at (7.06,-3)
+    {\textbf{Synthesis}\\Select points};
+  \node[stage] (write) at (9.48,-3)
+    {\textbf{Creative}\\Draft answer};
+  \node[evidence] (external) at (4.72,-4.61) {Wikipedia\\OpenThoughts};
+  \node[output] (a2) at (9.48,-4.26) {Short answer};
+  \draw[flow] (q2) -- (breakdown);
+  \draw[flow] (breakdown.east) -- (reason.west);
+  \draw[flow] (breakdown.east) -- (science.west);
+  \draw[flow] (reason.east) -- (synth.west);
+  \draw[flow] (science.east) -- (synth.west);
+  \draw[flow,dashed] (external.north) -- (science.south);
+  \draw[flow] (synth) -- (write);
+  \draw[flow] (write) -- (a2);
+\end{tikzpicture}
+\caption{The single-pass system wrote directly from the question. The five-agent
+system added evidence retrieval, parallel reasoning and fact extraction, and
+a short-answer writing prompt. Both used the same checkpoint within each
+comparison.}
+\label{fig:architecture}
+\end{figure}
+}
+
+\newcommand{\wordpair}[4]{%
+  \node[anchor=east] at (-11,#2) {#1};
+  \draw[agent,line width=2.7pt] (0,{#2-.13}) -- (#4,{#2-.13});
+  \draw[direct,line width=2.7pt] (0,{#2+.13}) -- (#3,{#2+.13});
+}
+\newcommand{\lengthfigure}{%
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[x=.0146cm,y=.43cm,font=\footnotesize]
+  \foreach \x in {0,100,...,500} {
+    \draw[ink!16] (\x,.5) -- (\x,7.5);
+    \node[anchor=north] at (\x,.42) {\x};
+  }
+  \node at (250,-.65) {Mean words per answer};
+  \draw[direct,line width=2.7pt] (28,8.12) -- (55,8.12);
+  \node[anchor=west] at (62,8.12) {Single pass};
+  \draw[agent,line width=2.7pt] (240,8.12) -- (267,8.12);
+  \node[anchor=west] at (274,8.12) {Five agents};
+  \WordPoints
+\end{tikzpicture}
+\caption{Answer lengths in the archived \LengthCount{}-output sample per
+configuration. Each multi-agent configuration used fewer words on average.}
+\label{fig:length}
+\end{figure}
+}
+
+\newcommand{\effectpoint}[4]{%
+  \draw[agent,line width=.85pt] (#2,#1) -- (#3,#1)
+    (#2,{#1-.12}) -- (#2,{#1+.12}) (#3,{#1-.12}) -- (#3,{#1+.12});
+  \fill[agent] (#4,#1) circle[radius=1.6pt];
+}
+\newcommand{\judgesfigure}{%
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[y=.49cm,font=\footnotesize]
+  \foreach \name [count=\i] in {Qwen2.5 7B,Mistral 7B,Gemma 7B-IT,
+      Llama 3.2 3B,Qwen2.5 3B,Gemma 2 2B-IT,Llama 3.2 1B}
+    \node[anchor=east] at (0,\i) {\name};
+
+  \begin{scope}[xshift=1.40cm,x=15cm]
+  \node[font=\footnotesize\bfseries] at (.045,8.04) {GPT-4.1 accuracy};
+  \foreach \x/\label in {-.05/$-.05$,0/0,.05/$.05$,.10/$.10$} {
+    \draw[ink!18] (\x,.55) -- (\x,7.5);
+    \node[anchor=north] at (\x,.48) {\label};
+  }
+  \draw[ink!65] (0,.55) -- (0,7.5);
+  \AccuracyPoints
+  \end{scope}
+
+  \begin{scope}[xshift=5.43cm,x=1.13cm]
+  \node[font=\footnotesize\bfseries] at (.49,8.04) {Llama-3.3-70B overall};
+  \foreach \x in {-1,0,1,2} {
+    \draw[ink!18] (\x,.55) -- (\x,7.5);
+    \node[anchor=north] at (\x,.48) {\x};
+  }
+  \draw[ink!65] (0,.55) -- (0,7.5);
+  \OverallPoints
+  \end{scope}
+  \node at (3.43,-.78) {Paired difference in score (five agents minus single pass)};
+\end{tikzpicture}
+\caption{Matched mean differences and nominal 95\% bootstrap intervals.
+Points to the right of zero favor the five-agent configuration. The two
+judges used different score scales.}
+\label{fig:judges}
+\end{figure}
+}
+
+\newcommand{\examplefigure}{%
+\begin{figure}[tb]
+\centering
+\small
+\begin{minipage}[t]{.47\linewidth}
+  \raggedright
+  \textcolor{direct}{\textbf{Single pass}}\par\smallskip
+  \textit{Once upon a time, in a big room with lots of comfy seats, there was a
+  special game called \textquotedblleft elections.\textquotedblright}
+\end{minipage}\hfill
+\begin{minipage}[t]{.47\linewidth}
+  \raggedright
+  \textcolor{agent}{\textbf{Five agents}}\par\smallskip
+  \textit{In politics, a \textquotesingle seat\textquotesingle{} is like a special
+  spot where someone gets to speak for all the people in a district.}
+\end{minipage}
+\caption{Opening sentences from the archived Qwen2.5 3B pair on what a
+seat means in elections. The single-pass answer explained representation
+later in the response.}
+\label{fig:example}
+\end{figure}
+}

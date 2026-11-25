@@ -1,0 +1,423 @@
+\documentclass[runningheads]{llncs}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={When Citation Numbers Change Between Planning and Writing},
+  pdfsubject={Citation attribution in staged retrieval-augmented generation}}
+\input{results-data}
+\definecolor{bart}{HTML}{16566E}
+\definecolor{roberta}{HTML}{A04721}
+\definecolor{ink}{HTML}{182B3A}
+\input{handoff-diagrams}
+\input{figures}
+\newcommand{\supportpoint}[5]{%
+  \draw[#1,line width=.75pt] (#4,#2) -- (#5,#2)
+    (#4,{#2-.08}) -- (#4,{#2+.08}) (#5,{#2-.08}) -- (#5,{#2+.08});
+  \fill[#1] (#3,#2) circle[radius=1.8pt];
+}
+
+\begin{document}
+\title{When Citation Numbers Change Between Planning and Writing in Retrieval-Augmented Generation}
+\titlerunning{Citation Numbers Between Planning and Writing}
+\author{Anonymous Authors}
+\authorrunning{Anonymous Authors}
+\institute{}
+\maketitle
+
+\begin{abstract}
+Evidence plans often use local citation numbers to identify retrieved passages.
+If a later writing stage renumbers those passages, an unchanged marker can point
+to a different source. We measured this failure in a two-stage
+retrieval-augmented generation (RAG) workflow. Three language models produced
+\AnswerCount{} short answers for \QuestionCount{} questions from the Explain Like
+I'm Five (ELI5) and ASQA (ambiguous factoid question answering) subsets of
+the Automatic Large Language Models' Citation Evaluation (ALCE) benchmark.
+The writer conditions shared the same plan content and retrieved evidence.
+Under the primary natural language inference evaluator, citation support was
+\AlignedSupport\% with aligned numbers, \StaleSupport\% with stale numbers,
+and \TranslatedSupport\% after translation. The paired translation effect
+was \PrimaryEffect{} percentage points, with a 95\% bootstrap interval.
+A second evaluator, a blinded model-based audit, and a passage-reordering
+check corroborated the direction of the effect. Translating plan markers
+before writing recovers much of the measured support without an additional
+generation call.
+\keywords{Citation support \and Evidence planning \and RAG}
+\end{abstract}
+
+\section{Introduction}
+
+In a retrieval-augmented generation (RAG) workflow, a citation such as [2]
+can direct readers to the passage supporting a generated claim. A planner
+may use that number in its notes, which a second model call uses to write
+the answer. If the passages are renumbered between calls, the same marker
+may identify a different source. A check for citation numbers within the
+allowed range can pass even when the cited evidence has changed.
+
+Figure~\ref{fig:handoff} illustrates how this error can change an answer's
+evidence trail while leaving the words of the claim intact. We changed the
+writer's citation numbering while holding the questions, passage order and
+text, and natural-language plan content fixed. The resulting comparison
+quantifies the citation support lost when a plan retains stale numbers and
+the support recovered by translating or removing those numbers. We also
+score the same output citations under the planner's and writer's mappings
+to identify sentences whose cited support depends on how their numbers are
+interpreted.
+
+\handofffigure
+
+\section{Related Work}
+
+ALCE separated citation support from answer coverage in long-form question
+answering and released fixed retrieval outputs for several
+benchmarks~\cite{gao2023alce}. ELI5 contains questions requiring accessible
+explanations, whereas ASQA tests coverage of different interpretations of
+ambiguous factoid questions~\cite{fan2019eli5,stelmakh2022asqa}. Both
+require multiple facts in a response. Buchmann and Gurevych examined
+missing and incorrect citations and tested ways to improve evidence
+identification~\cite{buchmann2026citation}. CiteEval evaluated citations
+using wider context, including the surrounding answer and retrieval
+set~\cite{xu2025citeeval}. Our primary metric measures whether individual
+cited passages support the citing sentence. The blinded audit gives its
+evaluator the question and surrounding answer as context.
+
+Fierro et al. trained models to plan and generate cited answers and assessed
+transfer to ALCE~\cite{fierro2024planning}. ReClaim interleaved reference
+selection and sentence generation~\cite{xia2025ground}. PA-RAG recorded
+old-to-new document numbers after document filtering and used the mapping to
+restore final-answer citations to the original numbering~\cite{wu2025parag}.
+These studies establish planning with citations and explicit document
+mapping as prior techniques. The present experiment uses renumbering as
+a controlled perturbation. It tests what happens when a downstream writer
+receives already-cited notes in a different numbering convention. The
+experiment keeps passage identities and note text fixed. Scoring each answer
+under both mappings then tests whether cited passages that lack support
+under the writer's numbering would support the same claim under the
+planner's numbering.
+
+\section{Experimental Design}
+\subsection{Questions and evidence}
+
+We used the released ALCE evaluation files for ELI5 with Best Matching 25
+(BM25) retrieval and ASQA with the GTR dense retriever.
+Eligibility required reference items and at least five distinct, nonempty
+passages in the first five retrieval positions. Questions were deduplicated by
+case-folded, whitespace-normalized text. Questions from the two earlier
+controlled ELI5 samples were excluded. We drew \EliCount{} ELI5
+questions and \AsqaCount{} ASQA questions without replacement using seed
+\QuestionSeed{}.
+The released titles and text of the first five passages were used without
+editing. Reference items were reserved for evaluation.
+
+\subsection{Mapping intervention}
+
+For each model and question, the planner first saw the passages in their
+released order, labeled $1$ through $5$. It was prompted to return up to four
+relevant factual points with supporting passage numbers and to flag missing
+evidence. One plan was generated and reused across the four writer conditions.
+We assigned each question a nonzero cyclic shift, balanced across the four
+possible shifts within each dataset. The new label for an original passage
+label $i$ was
+$$
+\pi_s(i)=1+((i-1+s)\bmod 5).
+$$
+Here $\pi_s$ is the relabeling function, $i\in\{1,\ldots,5\}$ is the
+planner label, and $s\in\{1,\ldots,4\}$ is the shift. Passage position
+was held fixed in the main experiment.
+
+\conditionsfigure
+
+Figure~\ref{fig:conditions} shows the writer inputs. Aligned and stale
+shared the original plan, so that comparison changes the writer's
+passage numbering. Stale, translated, and stripped shared the same
+shifted writer prompt outside the notes. The translated-versus-stale
+comparison therefore isolates correction of the note numbers under the
+new evidence mapping. The stripped condition measures how the writer
+performs when it can consult all the same passages but receives no
+recognized marker linking a note to a particular passage.
+
+In the translated
+condition, a deterministic substitution replaced each recognized, in-range
+numeric bracket marker in the notes with its new label. In the stripped
+condition, recognized numeric bracket groups were removed. Both conditions
+preserved the question and factual text. Within a bracket group such as
+\texttt{[2, 3]}, the translation looked up each original number once in the
+permutation. It preserved numbers outside the passage range and text
+outside recognized groups. The writer was asked for one
+paragraph of 75--95 words and supporting passage numbers after factual
+clauses, immediately before sentence-ending punctuation. For ASQA, the
+prompt requested that covered interpretations be distinguished. The order of
+the four writer calls was randomized for each question.
+
+\subsection{Generators and display-order check}
+
+Llama 3.2 3B and Mistral 7B ran under Ollama on an NVIDIA GeForce RTX 2080 Ti
+with \texttt{Q4\_K\_M} weights. Nemotron 3.5 Bolt E4B ran through an
+OpenAI-compatible gateway. All calls used temperature zero. The local
+calls used a 3,072-token context, seed 191, and a 160-token cap per call.
+The gateway used a 256-token cap per call, held fixed across its conditions.
+The main panel comprised \AnswerCount{} answers. It retained questions with
+plans that contained no recognized in-range marker. For Nemotron, an additional
+\ReorderCount{} answers repeated the stale and translated conditions with
+passages displayed in ascending order of their new labels. This physically
+reordered the passages while preserving every new label-to-passage
+assignment.
+
+\section{Evaluation}
+
+\paragraph{Citation support.}
+The primary natural language inference (NLI) evaluator was BART-large
+fine-tuned on the Multi-Genre Natural Language Inference (MNLI) corpus.
+RoBERTa-large-MNLI served as a sensitivity evaluator
+\cite{lewis2020bart,liu2019roberta,williams2018mnli}. Answers were segmented
+at line breaks and sentence-ending punctuation, with immediate
+post-punctuation markers attached to the preceding sentence. Each sentence
+was stripped of citation markers before evaluation. Each NLI input pair
+was limited to 512 tokens, with truncation applied to the premise when
+needed. The score of an answer
+under mapping $m$ was
+$$
+S(m)=\frac{1}{n}\sum_{j=1}^{n}\mathbf{1}\left[
+  C_j\subseteq\{1,\ldots,5\},\
+  \exists\,c\in C_j:\ p_e(m(c),s_j)\geq 0.5\right].
+$$
+Here $S(m)$ is the fraction of supported sentences, $n$ is the number of
+sentences in the answer, $j$ indexes the sentences, $C_j$ is the set of
+numeric markers on sentence $j$, $c$ is a marker, $m(c)$ is its mapped
+passage, $s_j$ is the sentence with markers removed, and $p_e$ is the
+evaluator's entailment probability. An empty answer scored zero. A cited
+sentence received credit only if its markers were all in range and at least
+one cited passage individually supported it.
+
+\paragraph{Mapping diagnostic and coverage.}
+The diagnostic holds a generated sentence and its citation indices fixed.
+For each index, the scorer looks up the passage once using the writer's
+labels and once using the planner's labels. It then applies the same
+entailment rule in both lookups. The old-label-only rate is the fraction
+of all answer sentences whose citations had support in the second lookup
+and lacked support in the first. Figure~\ref{fig:lookup} shows how the two
+lookups work on an archived sentence. A supporting old label is compatible
+with the earlier source assignment. It could also occur when the sentence
+and retrieved evidence happen to match under that assignment. This
+diagnostic measures attribution in the output.
+
+\lookupfigure
+
+We also measured valid citation incidence and any-passage support. Valid
+citation incidence asks whether a sentence cites at least one passage
+and whether every cited number is in range. Any-passage support asks
+whether any of the five retrieved passages supports the sentence, irrespective
+of its citations. Reference coverage used NLI on released ELI5
+claims and normalized short-answer alias containment within each ASQA
+interpretation. Coverage measures remained separate by dataset.
+
+\paragraph{Statistical analysis.}
+The primary contrast was translated minus stale citation support under
+BART-large-MNLI. Answers were compared within each model and question.
+Pooled estimates gave equal weight to questions and to the three models.
+The 95\% percentile intervals used \BootstrapCount{} question-level
+bootstrap replicates stratified by dataset. Each sampled question carried
+all its model and condition outputs together. We repeated the main
+comparison at entailment thresholds of 0.3 and 0.7 to assess sensitivity
+to the classification cutoff. Subgroup and secondary intervals are
+descriptive.
+
+\paragraph{Blinded model-based audit.}
+We sampled \AuditQuestions{} questions, balanced across datasets and shifts,
+and used the stale and translated responses from all models. The evaluator
+received the question, citation-stripped answer for context, target sentence,
+and the cited passage text. Generator, condition, and passage labels were
+omitted. Gemini 3.1 Flash-Lite judged whether an individual cited passage
+supported each target sentence. The audit covered \AuditAnswers{} answers.
+Human judgments for this packet are pending.
+
+\section{Results}
+
+\begin{table}[t]
+\centering
+\caption{Mean sentence-level outcomes per answer, in percent. Citation
+incidence is evaluator-independent. Any-passage support uses BART.}
+\label{tab:means}
+\begin{tabular}{lrrrr}
+\toprule
+Condition & BART support & RoBERTa support & Citation incidence & Any passage \\
+\midrule
+\MeanRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Paired differences in citation support, in percentage points.
+Brackets show 95\% question-bootstrap intervals.}
+\label{tab:effects}
+\begin{tabular}{lrr}
+\toprule
+Contrast & BART-large-MNLI & RoBERTa-large-MNLI \\
+\midrule
+\ContrastRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Translation recovered most of the support lost to stale labels}
+
+\meansfigure
+
+Under BART, mean citation support was \AlignedSupport\% when the planner
+and writer used the same numbering convention and \StaleSupport\% when the
+notes retained the original numbers after relabeling. Translation increased
+support to \TranslatedSupport\%. The primary paired effect was
+\PrimaryEffect{} percentage points. RoBERTa estimated a change of
+\RobertaEffect{} points. Both evaluators also favored removing the markers
+over passing stale markers to the writer, with a larger pooled estimate for
+translation than for removal. Figure~\ref{fig:means} shows the four
+absolute rates, and Table~\ref{tab:effects} reports the remaining gaps to
+the originally aligned condition.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=.27cm,y=.49cm,font=\footnotesize]
+  \foreach \x in {0,5,10,15,20,25} {
+    \draw[black!20] (\x,.55) -- (\x,6.45);
+    \node[anchor=north] at (\x,.48) {\x};
+  }
+  \draw[black!60] (0,.55) -- (26,.55);
+  \SupportPointRows
+  \node at (13,-.68) {Citation-support change (percentage points)};
+  \node[bart] at (5.1,7.0) {\textbullet\ BART-large-MNLI};
+  \node[roberta] at (19.3,7.0) {\textbullet\ RoBERTa-large-MNLI};
+\end{tikzpicture}
+\caption{Translation effect relative to stale labels, with 95\% question-bootstrap
+intervals for the pooled estimate and each generator and dataset.}
+\label{fig:effects}
+\end{figure}
+
+The translation effect was positive for each generator and each dataset
+under both evaluators, with the largest generator-level estimate for
+Mistral (Fig.~\ref{fig:effects}). The descriptive effect for ASQA was
+larger than for ELI5 under both evaluators. The datasets differed in
+question type, retrieved passages, and retrieval method, so the
+comparison gives no estimate for any one of those factors alone.
+
+\subsection{Translation changed which evidence the answers cited}
+
+\diagnosticfigure
+
+Valid citation incidence was similar for the stale and translated
+conditions (Fig.~\ref{fig:diagnostic}). Their cited-source support
+differed. Under BART, the old-label-only rate fell from
+\StaleOldMap\% with stale notes to \TranslatedOldMap\% after translation,
+a paired difference of \OldMapEffect{} percentage points.
+The change in support from any passage was \AnyPassageBart{} points under
+BART and \AnyPassageRoberta{} under RoBERTa. In the BART-scored panel,
+reference coverage changed by \EliCoverageBart{} points on ELI5 and
+\AsqaCoverageBart{} on ASQA. These comparisons localize the largest measured
+change to which sources the answers cited.
+
+Figure~\ref{fig:handoff} shows one pair with identical wording and
+different citations. A post-hoc exact-text check found \MatchedCount{}
+unique sentences shared between stale and translated outputs within
+question--model pairs. Among them, \MatchedRestored{} had support under the
+translated citation and lacked support under the stale citation. For those
+sentences, at least one stale marker also occurred in the original notes and
+pointed to supporting evidence under the planner's mapping.
+This descriptive subset was selected from the observed outputs.
+
+\subsection{Sensitivity to scoring and display order}
+
+The original plans contained at least one recognized, in-range marker in
+\PlanMarkerPercent\% of question--model pairs. The estimates include all
+pairs. The translation effect remained positive under both alternative
+entailment thresholds and both evaluators (Table~\ref{tab:threshold}).
+
+\begin{table}[tb]
+\centering
+\caption{Translation effect relative to stale labels under different
+entailment thresholds, in percentage points. Brackets give 95\%
+question-bootstrap intervals. The primary threshold was 0.5.}
+\label{tab:threshold}
+\begin{tabular}{lrr}
+\toprule
+Threshold & BART & RoBERTa \\
+\midrule
+\ThresholdRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+When Nemotron received physically reordered passages, translation improved
+citation support by \ReorderBart{} points under BART and
+\ReorderRoberta{} under RoBERTa. The BART estimate of the change in effect
+relative to fixed-order presentation was \ReorderInteraction{} points.
+The blinded Gemini audit estimated an improvement of \AuditEffect{}
+points, while BART estimated \AuditBartEffect{} on the same subset. The
+two evaluators agreed on \AuditAgreement\% of \AuditedSentences{} sentences
+with valid citations. These checks address evaluator sensitivity and the
+specific display-order change tested with Nemotron.
+
+\section{Discussion and Limitations}
+
+\paragraph{Preserving passage identity at a handoff.}
+A system can store a stable identifier for each passage and render
+short local numbers only when it constructs a prompt. If the planner
+returns local numbers, the system can look up each cited passage in the
+planner's map and then resolve its label in the writer's map. Both
+maps must be retained across the handoff. In the tested setting,
+translation preserved the link without an additional model call.
+Removing markers also recovered part of the support, at the cost of
+discarding those source links from the notes. These are complementary
+results when a pipeline must decide how to handle references it cannot
+translate reliably.
+
+\paragraph{Evidence changes beyond renumbering.}
+The intervention changed every label and retained all five passage
+identities. In a pipeline that filters out or replaces a passage, an
+earlier source may lack a corresponding writer label. The pipeline
+would need an explicit policy for that case, such as retaining the
+source passage or marking the note as unverified. The experiment
+measures numeric relabeling on English questions. It leaves production
+frequency, partial passage replacement, other citation formats, and
+heterogeneous planner and writer checkpoints open. The reordered
+condition used one generator.
+
+\paragraph{Generation and evaluation bounds.}
+Mistral reached the generation cap on
+\MistralPlansCapped{} of \QuestionCount{} plans and \MistralAnswersCapped{}
+of \MistralAnswers{} answers. Each paired condition shared the same first
+pass, and capped answers were retained. The findings therefore apply to
+the tested inference budgets.
+
+The metric credits evidence that supports a sentence using an individual
+passage. It can miss claims requiring joint evidence and can inherit errors
+from sentence segmentation and NLI. The blinded audit is an additional
+model-based measure. Human validation and reader comprehension remain open.
+
+\section{Conclusion}
+
+When a writer received a plan with stale citation numbers, the resulting
+short answers lost measured citation support even though the available
+passages remained identical. Translating those numbers into the writer's
+mapping recovered much of the loss. The paired intervention and the
+alternate-mapping diagnostic provide a way to test whether a staged
+evidence workflow preserves the connection between a citation and its
+source.
+
+\paragraph{Reproducibility.}
+The experiment archive contains frozen question and passage inputs,
+generation manifests, raw generations, sentence-level scores, and the
+blinded audit packet. Each generation record includes a prompt digest,
+which was verified before scoring. The tables and figures use the archived
+evaluation results.
+
+\paragraph{AI assistance.}
+Generative AI assisted experiment implementation, analysis, manuscript
+drafting, and illustrations.
+
+\bibliographystyle{splncs04}
+\bibliography{references}
+\end{document}

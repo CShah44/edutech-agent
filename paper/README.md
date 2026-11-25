@@ -1,5 +1,19 @@
 # Research Paper: Multi-Agent ELI5 System
 
+## Overleaf projects
+
+| Manuscript | Editable folder | Overleaf upload |
+| --- | --- | --- |
+| Multi-Agent Orchestration for Simplified Explanations | [architecture](architecture/) | [architecture.zip](overleaf/architecture.zip) |
+| When Citation Numbers Change Between Planning and Writing | [citation_handoff](citation_handoff/) | [citation_handoff.zip](overleaf/citation_handoff.zip) |
+| Offline Science Explanations on Android | [offline_inference](offline_inference/) | [offline_inference.zip](overleaf/offline_inference.zip) |
+
+Each ZIP is a separate project. In Overleaf, choose **New project → Existing project (.zip)**. Use `main.tex` as the main document and pdfLaTeX as the compiler. To refresh the ZIPs after editing the local folders, run `python3 export_overleaf.py` from this directory. If edits are made in Overleaf, download or synchronize them back to the corresponding local folder before refreshing the ZIPs.
+
+The architecture manuscript uses the anonymous Springer LNCS format. PAKDD 2027 limits generative AI use to grammatical correction and requires disclosure. The manuscript discloses AI assistance with drafting, analysis, and illustrations. The authors need a determination from the track chairs before treating this draft as eligible for submission. [PAKDD Author’s Kit](https://pakdd2027.org/pages/calls/authors-kit)
+
+See the [current paper index](../../../README.md) for the three active manuscripts and the review build command. The notes below describe the original paper.
+
 **Title**: Multi-Agent Orchestration for Simplified Explanations: A Comparative Study of Architectures
 
 **Target**: 4-6 page ArXiv preprint

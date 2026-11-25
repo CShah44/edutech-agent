@@ -1,0 +1,307 @@
+\documentclass[runningheads]{llncs}
+\usepackage[T1]{fontenc}
+\usepackage{booktabs}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+\input{results-data}
+\hypersetup{pdftitle={Offline Science Explanations on Android: Inference Cost and Answer Quality}}
+
+\begin{document}
+\title{Offline Science Explanations on Android: Inference Cost and Answer Quality}
+\titlerunning{Offline Science Explanations on Android}
+\author{Anonymous Authors}
+\authorrunning{Anonymous Authors}
+\institute{}
+\maketitle
+
+\begin{abstract}
+Offline educational assistants must generate useful explanations within a local inference budget.
+We implemented an Android application that retrieved bundled science passages and generated answers
+with a quantized Llama 3.2 1B Instruct model on an ARM64 emulator with network egress blocked.
+Across \AnswerableCount{} answerable questions, single-pass generation produced \QuickCorrect{}
+fully correct answers at a median end-to-end latency of \QuickLatency{} s, adaptive planning
+produced \AdaptiveCorrect{} at \AdaptiveLatency{} s, and five serial roles produced \FullCorrect{}
+at \FullLatency{} s. On \PairedCount{} multipart questions, planning and draft-and-revise each
+produced \AdaptivePairedCorrect{} fully correct answers under identical generation caps.
+Median latency was \AdaptivePairedLatency{} s for planning and \RevisionPairedLatency{} s for
+draft-and-revise. An exploratory comparison on \ExtractionCount{} additional question
+phrasings evaluated a workflow that returned verbatim passages selected by the model.
+The benchmark demonstrates offline feasibility and characterizes the
+quality--latency trade-off for this checkpoint and workload. Physical handset performance
+and energy use require separate measurement.
+\keywords{Offline inference \and Android \and Retrieval-augmented generation \and Science explanations}
+\end{abstract}
+
+\section{Introduction}
+A local educational assistant can serve an explanation after its model and evidence have been
+provisioned, even when a network connection is unavailable. The inference schedule is a
+deployment decision because each extra generation call consumes time and can repeat evidence
+in the prompt. A single response latency therefore depends on the workflow as well as the
+model and runtime.
+
+We evaluated these workflow costs in a native Android application with bundled science
+passages. The study asked three questions. First, how did latency and answer quality vary
+between one-pass generation, conditional planning, and five serial roles using one resident
+checkpoint? Second, how did planning compare with draft-and-revise when both used two calls
+with identical generation caps? Third, how often did the workflows abstain when the corpus
+lacked the requested information, including when lexical retrieval still returned passages?
+The experiment used an emulator to measure application-level behavior under a controlled
+offline configuration. A follow-up compared single-pass generation with model-selected
+source excerpts as an alternative way to handle insufficient evidence.
+
+\section{Related Work}
+Lewis et al.~\cite{lewis2020} combined model generation with retrieved evidence for
+knowledge-intensive tasks. Gao et al.~\cite{gao2023} subsequently evaluated citation quality
+in long-form question answering. In the present application, retrieval used a small bundled
+corpus, and grading separately recorded whether an explanation was grounded in the supplied
+passages and whether it included a valid source label. Madaan et al.~\cite{madaan2023}
+evaluated iterative self-refinement with a single model. We used a two-call draft-and-revise
+variant as a budget control for conditional planning. MobileAIBench measured latency and
+resource use across models and quantization settings on mobile hardware~\cite{murthy2024}.
+Our experiment held the checkpoint and runtime fixed to compare the user-visible cost of
+different inference schedules in a single application.
+
+\section{System and Experimental Protocol}
+
+\paragraph{Deployment.}
+A native Android launcher hosted the interface and orchestration in a WebView with network
+loading disabled. A native bridge submitted generation requests to a separate
+\texttt{llama.cpp} process on the same guest through IPv4 loopback. The runtime used release
+b12676~\cite{llamacpp}, with one slot, four central processing unit (CPU) threads, and a
+2,048-token context. The resident checkpoint was Meta Llama 3.2 1B
+Instruct~\cite{llama32}, provisioned as the Q4\_K\_M GGUF variant~\cite{bartowski}.
+The Android 15 ARM64 guest was configured with four CPU cores and 4 GiB of memory. Airplane
+mode was enabled, Wi-Fi was disabled, and the guest reported no default network at the
+beginning and end. Guest firewall rules rejected non-loopback Internet Protocol version 4
+and version 6 egress. No Android Debug Bridge port forwarding or reverse forwarding was
+configured. The runtime and model were installed before the run.
+
+\paragraph{Retrieval and workflows.}
+The application ranked the nine bundled passages by the count of matched terms and selected
+up to three positively scored passages, breaking ties by passage identifier. An empty
+retrieval returned a fixed coverage message without calling the model. All generation
+workflows received the same retrieved passages for a given question and used the same final
+instruction to write a 45--70-word paragraph in everyday language, cite the supplied passages,
+and abstain if they lacked the answer.
+
+\begin{description}
+\item[Single pass.] The model received the question, passages, and final writing instruction
+in one call.
+\item[Adaptive plan.] A lexical rule triggered a planning call for questions containing
+\emph{but}, \emph{compare}, \emph{versus}, \emph{difference}, \emph{both}, or \emph{and}.
+The plan was passed to the writer for checking against the sources. Otherwise the workflow
+used the single-pass prompt.
+\item[Five roles.] Question analysis, fact extraction, reasoning, synthesis, and writing ran
+serially. Each stage used the same checkpoint. Intermediate texts were forwarded to
+subsequent stages as required by their prompts.
+\item[Draft and revise.] The checkpoint first drafted an answer and then checked and revised
+it against the passages. This arm ran on questions selected by the planning rule.
+\end{description}
+
+Decoding used temperature zero and seed 191 in the requests. The intermediate and final
+generation caps were 88 and 160 tokens, respectively. The two-call arms shared these caps.
+Different handoff texts could still yield different prompt and output lengths.
+
+\paragraph{Questions and execution.}
+The workload contained \QuestionCount{} questions, including \SinglePartCount{} single-part
+questions, \PairedCount{} multipart questions, and \UnanswerableCount{} questions for which
+the corpus lacked sufficient information. The first three workflows ran on every question.
+The lexical planning rule also selected all multipart questions and \RevisionUnsupportedCount{} unsupported
+question for draft-and-revise, yielding \RunCount{} recorded question--workflow pairs.
+Question order and within-question workflow order were deterministically shuffled. Inference
+ran sequentially after a warm-up, using the runtime's usual prompt caching.
+End-to-end latency was measured from retrieval through the final response to orchestration.
+Token totals summed the server-reported input and generated tokens across calls and describe
+the logical token workload, which includes tokens potentially reused by caching.
+
+\paragraph{Grading.}
+The archived rubric assigned three levels of factual correctness and completeness.
+An answer was fully correct if it provided all expected points with no material error,
+partly correct if it provided some expected points with no material error, and incorrect
+otherwise. Separate binary grades assessed grounding in the retrieved passages and clarity
+for a nonspecialist. An unsupported question received abstention credit only if the response
+explicitly indicated insufficient evidence and supplied no unsupported candidate answer.
+The scoring packet hid workflow labels, timing, and call counts. Answer texts for the same
+question that matched after whitespace normalization shared a grade. Codex assigned the archived grades in one rubric-based pass. The archive contains
+no independent second set of ratings. A structural check counted answers with at least one bracketed label present in the
+retrieved set.
+
+\section{Results}
+
+\begin{table}[t]
+\centering
+\caption{Answerable questions by workflow. Correct, partial, grounded, and clear are counts.
+Latency is end-to-end wall time in seconds. Tokens are median input-plus-output totals.
+Draft-and-revise was evaluated on the triggered subset.}
+\label{tab:all}
+\small
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{lrrrrrrrr}
+\toprule
+Workflow & $n$ & Correct & Partial & Grounded & Clear & Median & Range & Tokens \\
+\midrule
+\FullRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Overall trade-off.}
+Table~\ref{tab:all} reports the per-workflow quality and cost. Five roles yielded the most
+fully correct and grounded answers in the common set of \AnswerableCount{}, with the largest
+median latency and token workload. The retriever returned every expected passage for
+\GoldRetrieved{} of those questions. One answerable question had no lexical match and
+contributed a no-call response to each of the three main workflows. The five-role arm
+reached the cap on \FullIntermediateStops{} of \FullIntermediateCalls{} intermediate
+calls for answerable questions. For \DifferentSingleAnswers{} single-part questions, the
+two modes using the same one-pass prompt produced different answer text, indicating
+execution variability under the configured decoding and cache settings. The structural check
+found at least one valid citation label in \CitationCounts{} answerable responses for
+single pass, adaptive plan, and five roles, respectively.
+
+\begin{table}[t]
+\centering
+\caption{Within-question comparison on the \PairedCount{} multipart questions.
+Latency is in seconds. Tokens are median input-plus-output totals.}
+\label{tab:paired}
+\small
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{lrrrrrrrr}
+\toprule
+Workflow & $n$ & Correct & Partial & Grounded & Clear & Median & Range & Tokens \\
+\midrule
+\PairedRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Adaptive planning's factual grade relative to each comparator on the
+same \PairedCount{} multipart questions.}
+\label{tab:grades}
+\begin{tabular}{lrrr}
+\toprule
+Comparator & Higher & Tied & Lower \\
+\midrule
+\PairwiseRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Comparison at two calls.}
+On the shared multipart subset, adaptive planning and draft-and-revise produced \AdaptivePairedCorrect{} and
+\RevisionPairedCorrect{} fully correct answers, respectively, and differed in their factual grades
+(Tables~\ref{tab:paired} and \ref{tab:grades}). Draft-and-revise had the lower observed median
+latency. The planning and drafting steps reached their common cap on \AdaptiveIntermediateStops{}
+and \RevisionIntermediateStops{} of \PairedCount{} questions, respectively. The identical
+caps control allotted generation length. Actual generation, prefill, and caching costs can
+differ between prompts. The paired grades provide limited evidence about a planning-specific
+benefit for this workload.
+
+\begin{table}[t]
+\centering
+\caption{Abstentions by lexical retrieval on unsupported questions. Each cell gives
+the number of abstentions over the number of evaluated questions.}
+\label{tab:abstain}
+\begin{tabular}{lcc}
+\toprule
+Workflow & No passage & At least one passage \\
+\midrule
+\AbstentionRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Coverage and memory.}
+The empty-retrieval gate produced abstentions for every unsupported question routed through
+it. On unsupported questions with a lexical match, the single-pass and adaptive workflows
+failed to abstain, and five roles abstained in \FullMatchedAbstentions{} cases (Table~\ref{tab:abstain}). The
+runtime process reached a peak resident set size of \RuntimePeak{} MiB over model load and
+the benchmark. Its resident set size at the final measurement was \RuntimeResident{} MiB.
+The application process had a proportional set size of \AppPss{} MiB at the measurement
+snapshot. These process measurements use different accounting methods and describe the
+shared implementation rather than separate peak memory costs for each workflow.
+
+\section{Exploratory Evaluation of Source Selection}
+A subsequent application build combined a conservative lexical coverage gate with
+extractive answer selection. The gate required the union of the highest-ranked passages
+to contain every normalized content term in the question. When the gate passed, the
+model selected up to four numbered excerpts by constrained generation with a 48-token
+cap. The application displayed selected text verbatim with its source labels. A failed
+gate or an empty or invalid selection returned the fixed coverage message.
+
+The subsequent build compared this workflow with single-pass generation on
+\ExtractionCount{} additional question phrasings over the same corpus.
+\ExtractionAnswerable{} had sufficient evidence and \ExtractionUnsupported{} lacked it.
+Both workflows used the same guest runtime and checkpoint as the main benchmark, with
+a warm-up for each workflow and alternating execution order across questions.
+A development run on these same questions exposed a normalization error. The application
+was revised before the reported run, so the comparison is a regression check on development
+items.
+
+\begin{table}[t]
+\centering
+\caption{Exploratory source-selection comparison. Quality and coverage outcomes are
+counts. Latencies are medians in seconds on answerable questions, including all cases
+(All) or only cases that invoked the model (Call). Calls count invocations across all
+questions.}
+\label{tab:extraction}
+\small
+\setlength{\tabcolsep}{2.1pt}
+\begin{tabular}{lrrrrrrr}
+\toprule
+& \multicolumn{3}{c}{Answerable ($n=\ExtractionAnswerable$)} & Unsupported
+& & \multicolumn{2}{c}{Latency (s)} \\
+\cmidrule(lr){2-4}\cmidrule(lr){7-8}
+Workflow & Correct & Grounded & Skipped & Abstained & Calls & All & Call \\
+\midrule
+\ExtractionRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+Extractive selection abstained more often on unsupported questions and left more answerable
+questions unanswered (Table~\ref{tab:extraction}). Every nonempty selection
+($n=\VerifiedExtracts$) reproduced the selected text from the bundled corpus.
+Verbatim reproduction establishes source identity. The grounding grades separately
+assessed whether the responses addressed the question with supporting evidence. Overall
+latencies reflect both the reduced call rate and the extractor's shorter generation cap.
+The conditional latency compares different subsets of questions selected by the two
+workflows.
+
+\section{Discussion and Limitations}
+The comparison shows that staged inference was feasible in the tested offline emulator and
+that the five-role schedule traded latency and tokens for more fully correct answers. The
+conditional rule offered a lower-cost schedule than five roles on this workload.
+Its similarity to draft-and-revise under identical caps leaves the value of the planning
+prompt unresolved. The contrast between empty retrieval and insufficient retrieved evidence
+also identifies a failure of using lexical matches as a proxy for answerability.
+
+The scripted questions reused a limited set of scientific concepts. The experiments
+used one checkpoint, quantization, and emulator configuration. One model-based grading
+pass per comparison provided no estimate of inter-rater agreement. Prompt caching,
+warm-up, and execution order may affect latency. The study did not include cold-start,
+physical-device, battery, or learner comprehension measurements. Replication on physical
+devices should use multiple checkpoints, repeated timing runs, and independently graded
+questions. An unseen question set will be needed to estimate how often the extractive
+gate rejects valid paraphrases.
+
+\section{Conclusion}
+An Android application generated science explanations using locally bundled evidence and a
+resident quantized checkpoint under blocked network egress. The five-role workflow produced
+more fully correct answers than the other workflows on the common answerable set, while
+single-pass generation had the shortest median latency. Planning and draft-and-revise had
+equal full-correct counts under the same caps on the multipart subset. These results delimit
+the quality and latency trade-offs that warrant testing on physical devices.
+
+\paragraph{Reproducibility.}
+The run archives contain the tested Android packages, configuration and connectivity
+logs, question-level timings and token counts, and rubric grades. The tables can be
+regenerated from the frozen records and grading files.
+
+\paragraph{AI assistance.}
+Generative AI assisted manuscript drafting and analysis.
+
+\bibliographystyle{splncs04}
+\bibliography{references}
+\end{document}

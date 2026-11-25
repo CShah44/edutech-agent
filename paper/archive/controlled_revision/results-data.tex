@@ -1,0 +1,70 @@
+\newcommand{\QuestionCount}{100}
+\newcommand{\ExpandedQuestionCount}{30}
+\newcommand{\OutputCount}{800}
+\newcommand{\EvidenceAvailability}{20.7}
+\newcommand{\SparseCount}{56}
+\newcommand{\PlanVsRevisionSupport}{$+2.9\;[-1.0,\ +6.8]$}
+\newcommand{\PlanVsRagSupport}{$+3.9\;[+0.1,\ +7.8]$}
+\newcommand{\RagVsDirectClaims}{$+0.8\;[-2.3,\ +4.0]$}
+\newcommand{\LlamaPlanMarking}{$-16.6\;[-23.5,\ -9.3]$}
+\newcommand{\MistralRagCap}{76.0}
+\newcommand{\MistralRevisionCap}{55.0}
+\newcommand{\MistralPlanCap}{32.0}
+\newcommand{\CheckPlanVsRevisionSupport}{$+1.1\;[-2.2,\ +4.4]$}
+\newcommand{\CheckPlanVsRagSupport}{$+1.1\;[-1.9,\ +4.3]$}
+\newcommand{\CheckRagVsDirectClaims}{$-4.3\;[-7.7,\ -1.0]$}
+\newcommand{\MistralPlanSupport}{$+6.6\;[+1.0,\ +12.0]$}
+\newcommand{\MistralPlanClaims}{$-3.3\;[-7.3,\ +0.7]$}
+\newcommand{\SparsePlanSupport}{$+2.4\;[-2.1,\ +6.8]$}
+\newcommand{\AvailablePlanSupport}{$+3.6\;[-3.3,\ +10.2]$}
+\newcommand{\ExpandedPlanVsRevisionSupport}{$+2.5\;[-4.1,\ +9.3]$}
+\newcommand{\OriginalBudgetSubsetSupport}{$+0.6\;[-5.7,\ +6.9]$}
+\newcommand{\OriginalNotesCapRate}{68.3}
+\newcommand{\ExpandedNotesCapRate}{13.3}
+\newcommand{\OriginalDraftCapRate}{36.7}
+\newcommand{\ExpandedDraftCapRate}{13.3}
+\newcommand{\ExpandedCheckPlanVsRevisionSupport}{$+5.0\;[-0.1,\ +10.1]$}
+\newcommand{\CueQuestionCount}{40}
+\newcommand{\CueMarking}{$-5.3\;[-18.8,\ +8.0]$}
+\newcommand{\CueSupport}{$-6.5\;[-12.3,\ -1.2]$}
+\newcommand{\CueCheckSupport}{$-5.6\;[-10.6,\ -0.9]$}
+\newcommand{\CueWordChange}{+6.5}
+\newcommand{\CueRetainedIds}{$-15.8\;[-32.9,\ +0.9]$}
+\newcommand{\CueRetainedEligible}{37}
+\newcommand{\MainRows}{%
+Direct & 20.2 & -- & -- & 92.0 & 6.5 & 84 & 117 \\
+Single-pass RAG & 21.0 & 59.9 & 20.3 & 101.3 & 39.5 & 909 & 136 \\
+Draft and revise & 20.5 & 63.4 & 21.3 & 93.9 & 27.5 & 2067 & 263 \\
+Evidence plan & 20.0 & 56.5 & 24.2 & 90.9 & 16.0 & 2043 & 275 \\
+}
+\newcommand{\PlanSupportMarks}{%
+\EffectMark{3.16}{-0.867}{-5.600}{3.967}{bart}
+\EffectMark{2.84}{-2.567}{-5.867}{0.667}{roberta}
+\EffectMark{2.16}{6.629}{1.043}{11.998}{bart}
+\EffectMark{1.84}{4.796}{-0.346}{9.989}{roberta}
+\EffectMark{1.16}{2.881}{-0.987}{6.764}{bart}
+\EffectMark{0.84}{1.115}{-2.183}{4.374}{roberta}
+}
+\newcommand{\PlanCoverageMarks}{%
+\EffectMark{3.16}{2.333}{-1.000}{6.000}{bart}
+\EffectMark{2.84}{4.000}{0.667}{7.333}{roberta}
+\EffectMark{2.16}{-3.333}{-7.333}{0.667}{bart}
+\EffectMark{1.84}{1.667}{-1.667}{5.000}{roberta}
+\EffectMark{1.16}{-0.500}{-3.167}{2.167}{bart}
+\EffectMark{0.84}{2.833}{0.333}{5.333}{roberta}
+}
+\newcommand{\CueEffectMarks}{%
+\EffectMark{2.16}{-6.542}{-12.250}{-1.250}{bart}
+\EffectMark{1.84}{-5.625}{-10.625}{-0.917}{roberta}
+\EffectMark{1.16}{2.500}{-1.667}{7.500}{bart}
+\EffectMark{0.84}{1.667}{-3.333}{6.667}{roberta}
+}
+\newcommand{\ArchiveRows}{%
+Gemma 2 2B & 50 & +0.060 & 0.3822 & 50 & +1.380 & 2.0452e-05 \\
+Gemma 7B (archive label) & 50 & +0.070 & 0.32353 & 50 & +0.040 & 1 \\
+Llama 3.2 1B & 0 & -- & -- & 25 & +0.000 & 1 \\
+Llama 3.2 3B & 50 & +0.010 & 1 & 50 & +0.100 & 1 \\
+Mistral 7B & 50 & -0.015 & 1 & 50 & +0.620 & 0.22666 \\
+Qwen2.5 3B & 50 & +0.080 & 0.029373 & 50 & +1.160 & 0.00047706 \\
+Qwen2.5 7B & 50 & +0.010 & 1 & 50 & -0.500 & 0.11223 \\
+}

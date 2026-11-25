@@ -2,46 +2,60 @@
 HUMAN EVALUATION ANALYSIS REPORT
 ======================================================================
 
-1. INTER-ANNOTATOR AGREEMENT (Cohen's Kappa)
+SCOPE OF ARCHIVED RATINGS
+--------------------------------------------------
+   Displayed answer lengths in characters: 3 at 42, 297 at 120
+   Questions at 120 characters: 40/150
+   Nonblank references: 0/150
+   The archived judge export capped question and answer text at 120
+   characters before it was copied into the rating sheet. Human ratings
+   describe displayed text, including answer excerpts and fallbacks.
+   Full-answer quality and reference-grounded accuracy require new ratings.
+
+1. INTER-ANNOTATOR AGREEMENT (QUADRATIC-WEIGHTED COHEN'S KAPPA)
 --------------------------------------------------
    Evaluators: evaluator_2, evaluator_4
-   Overall Average Kappa: 0.162
+   Kappa is computed per answer position and outcome on matching sample IDs.
 
-   evaluator_2 vs evaluator_4: 0.162
-     score_A_accuracy              : 0.203 (fair)
-     score_A_simplicity            : 0.405 (moderate)
-     score_A_completeness          : 0.126 (poor)
-     score_A_clarity               : 0.119 (poor)
-     score_B_accuracy              : 0.102 (poor)
-     score_B_simplicity            : 0.256 (fair)
-     score_B_completeness          : 0.102 (poor)
-     score_B_clarity               : -0.020 (poor)
+   evaluator_2 vs evaluator_4 average: 0.162
+     score_A_accuracy               0.203
+     score_A_simplicity             0.405
+     score_A_completeness           0.126
+     score_A_clarity                0.119
+     score_B_accuracy               0.102
+     score_B_simplicity             0.256
+     score_B_completeness           0.102
+     score_B_clarity                -0.020
 
-2. BASELINE VS MULTI-AGENT COMPARISON
+2. BASELINE VS MULTI-AGENT DISPLAYED-TEXT RATINGS
 --------------------------------------------------
 
-   EVALUATOR_2:
-    accuracy       : baseline=2.32, agent=2.55, diff=+0.24 (+10.3%)
-    simplicity     : baseline=4.20, agent=3.74, diff=-0.45 (-10.8%)
-    completeness   : baseline=2.16, agent=2.35, diff=+0.19 (+9.0%)
-    clarity        : baseline=3.26, agent=3.24, diff=-0.02 (-0.6%)
+   EVALUATOR_2
+    accuracy        n=150, baseline=2.353, agent=2.547, difference=+0.193 (+8.2%)
+    simplicity      n=150, baseline=4.280, agent=3.767, difference=-0.513 (-12.0%)
+    completeness    n=150, baseline=2.173, agent=2.353, difference=+0.180 (+8.3%)
+    clarity         n=150, baseline=3.307, agent=3.220, difference=-0.087 (-2.6%)
 
-   EVALUATOR_4:
-    accuracy       : baseline=3.05, agent=3.54, diff=+0.49 (+16.0%)
-    simplicity     : baseline=3.89, agent=4.04, diff=+0.15 (+3.7%)
-    completeness   : baseline=2.96, agent=3.49, diff=+0.53 (+17.8%)
-    clarity        : baseline=3.42, agent=3.89, diff=+0.47 (+13.8%)
+   EVALUATOR_4
+    accuracy        n=150, baseline=3.107, agent=3.427, difference=+0.320 (+10.3%)
+    simplicity      n=150, baseline=4.027, agent=3.887, difference=-0.140 (-3.5%)
+    completeness    n=150, baseline=3.060, agent=3.387, difference=+0.327 (+10.7%)
+    clarity         n=150, baseline=3.540, agent=3.700, difference=+0.160 (+4.5%)
 
-3. HUMAN vs LLM JUDGE COMPARISON
+3. HUMAN VS LLM JUDGE COMPARISON
 --------------------------------------------------
-  Average Human Accuracy: 2.86/5
-  Average LLM Correctness: 4.91/10
-  Pearson Correlation: 0.332 (p=0.0000)
+   Descriptive Pearson correlation of within-pair differences: 0.380
+   Checkpoint–question pairs: 144 across 45 distinct question IDs
+   Human accuracy differences are averaged across available raters and repeated
+   presentations. The LLM judge used longer answer text and references.
+   Question IDs recur across checkpoints.
 
 4. SUMMARY
 --------------------------------------------------
-  Total samples evaluated: 150
-  Number of evaluators: 2
-  Models covered: 7
+   Rated presentations: 150
+   Distinct checkpoint–question pairs: 144
+   Distinct question IDs: 45
+   Number of evaluators: 2
+   Models covered: 7
 
 ======================================================================

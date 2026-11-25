@@ -1,22 +1,25 @@
+Paired judge audit from archived CSVs
+Pairs share a question ID and identical normalized question text.
+Means and changes use scored pairs only (multi-agent minus baseline).
+Intervals are nominal 95% paired percentile bootstrap CIs (10,000 draws).
+Two-sided signed-rank p-values use exact sign permutations and Holm over 13 tests.
+Win-minus-loss fraction divides wins minus losses by all pairs, including ties.
+Results for reduced-overlap samples apply only to the archived matched subset.
 
-=== llm-metrics-50-samples-gpt4.1 (answer_accuracy) ===
-  gemma-2-2b-it: n=50 baseline_mean=0.225 agent_mean=0.285 Δ=+0.060 W=185.0 p(one-sided)=0.0209 Cliff_δ=+0.20
-  gemma-7b-it: missing condition (only ['baseline'])
-  gemma_7b: missing condition (only ['agent'])
-  llama1b: overlap too small (0)
-  llama3.2_3b: missing condition (only ['agent'])
-  llama3b: missing condition (only ['baseline'])
-  mistral7b: n=50 baseline_mean=0.390 agent_mean=0.375 Δ=-0.015 W=57.0 p(one-sided)=0.7282 Cliff_δ=-0.04
-  qwen2.5_3b: n=50 baseline_mean=0.300 agent_mean=0.380 Δ=+0.080 W=164.5 p(one-sided)=0.0013 Cliff_δ=+0.26
-  qwen2.5_7b: n=50 baseline_mean=0.410 agent_mean=0.420 Δ=+0.010 W=66.0 p(one-sided)=0.3584 Cliff_δ=+0.06
+=== GPT-4.1 (answer_accuracy) ===
+  gemma-2-2b-it: baseline_rows=50 agent_rows=50 shared_ids=50 scored_pairs=50, baseline_mean=0.225 agent_mean=0.285 mean_change=+0.060 CI=[+0.005, +0.115], W=68.0 p=0.0546 win_minus_loss_fraction=+0.20 Holm_p=0.3822
+  gemma-7b-it: baseline_rows=50 agent_rows=50 shared_ids=50 scored_pairs=50, baseline_mean=0.280 agent_mean=0.350 mean_change=+0.070 CI=[+0.010, +0.130], W=97.0 p=0.040441 win_minus_loss_fraction=+0.20 Holm_p=0.32353
+  llama1b: baseline_rows=50 agent_rows=50 shared_ids=0 scored_pairs=0, paired estimates unavailable
+  llama3b: baseline_rows=50 agent_rows=50 shared_ids=50 scored_pairs=50, baseline_mean=0.365 agent_mean=0.375 mean_change=+0.010 CI=[-0.050, +0.070], W=109.0 p=0.79287 win_minus_loss_fraction=-0.02 Holm_p=1
+  mistral7b: baseline_rows=50 agent_rows=50 shared_ids=50 scored_pairs=50, baseline_mean=0.390 agent_mean=0.375 mean_change=-0.015 CI=[-0.065, +0.035], W=57.0 p=0.62668 win_minus_loss_fraction=-0.04 Holm_p=1
+  qwen2.5_3b: baseline_rows=50 agent_rows=50 shared_ids=50 scored_pairs=50, baseline_mean=0.300 agent_mean=0.380 mean_change=+0.080 CI=[+0.035, +0.130], W=25.5 p=0.0026703 win_minus_loss_fraction=+0.26 Holm_p=0.029373
+  qwen2.5_7b: baseline_rows=50 agent_rows=50 shared_ids=50 scored_pairs=50, baseline_mean=0.410 agent_mean=0.420 mean_change=+0.010 CI=[-0.040, +0.055], W=54.0 p=0.83752 win_minus_loss_fraction=+0.06 Holm_p=1
 
-=== llm_metrics_llama3.3 (overall) ===
-  gemma-2-2b-it: n=50 baseline_mean=4.460 agent_mean=5.840 Δ=+1.380 W=671.5 p(one-sided)=0.0000 Cliff_δ=+0.56
-  gemma-7b-it: missing condition (only ['baseline'])
-  gemma_7b: missing condition (only ['agent'])
-  llama1b: n=25 baseline_mean=4.440 agent_mean=4.440 Δ=+0.000 W=107.0 p(one-sided)=0.4694 Cliff_δ=-0.08
-  llama3.2_3b: missing condition (only ['agent'])
-  llama3b: missing condition (only ['baseline'])
-  mistral7b: n=50 baseline_mean=5.920 agent_mean=6.540 Δ=+0.620 W=381.5 p(one-sided)=0.0129 Cliff_δ=+0.20
-  qwen2.5_3b: n=50 baseline_mean=5.160 agent_mean=6.320 Δ=+1.160 W=665.5 p(one-sided)=0.0001 Cliff_δ=+0.34
-  qwen2.5_7b: n=50 baseline_mean=6.840 agent_mean=6.340 Δ=-0.500 W=113.5 p(one-sided)=0.9939 Cliff_δ=-0.28
+=== Llama-3.3-70B (overall) ===
+  gemma-2-2b-it: baseline_rows=50 agent_rows=50 shared_ids=50 scored_pairs=50, baseline_mean=4.460 agent_mean=5.840 mean_change=+1.380 CI=[+0.900, +1.860], W=69.5 p=1.5732e-06 win_minus_loss_fraction=+0.56 Holm_p=2.0452e-05
+  gemma-7b-it: baseline_rows=50 agent_rows=50 shared_ids=50 scored_pairs=50, baseline_mean=5.500 agent_mean=5.540 mean_change=+0.040 CI=[-0.540, +0.580], W=270.0 p=0.46003 win_minus_loss_fraction=+0.14 Holm_p=1
+  llama1b: baseline_rows=50 agent_rows=50 shared_ids=25 scored_pairs=25, baseline_mean=4.440 agent_mean=4.440 mean_change=+0.000 CI=[-0.760, +0.720], W=103.0 p=0.9539 win_minus_loss_fraction=-0.08 Holm_p=1
+  llama3b: baseline_rows=50 agent_rows=50 shared_ids=50 scored_pairs=50, baseline_mean=6.160 agent_mean=6.260 mean_change=+0.100 CI=[-0.360, +0.560], W=270.0 p=0.64209 win_minus_loss_fraction=+0.04 Holm_p=1
+  mistral7b: baseline_rows=50 agent_rows=50 shared_ids=50 scored_pairs=50, baseline_mean=5.920 agent_mean=6.540 mean_change=+0.620 CI=[+0.140, +1.120], W=146.5 p=0.025185 win_minus_loss_fraction=+0.20 Holm_p=0.22666
+  qwen2.5_3b: baseline_rows=50 agent_rows=50 shared_ids=50 scored_pairs=50, baseline_mean=5.160 agent_mean=6.320 mean_change=+1.160 CI=[+0.660, +1.680], W=114.5 p=3.9755e-05 win_minus_loss_fraction=+0.34 Holm_p=0.00047706
+  qwen2.5_7b: baseline_rows=50 agent_rows=50 shared_ids=50 scored_pairs=50, baseline_mean=6.840 agent_mean=6.340 mean_change=-0.500 CI=[-0.880, -0.140], W=113.5 p=0.011223 win_minus_loss_fraction=-0.28 Holm_p=0.11223
