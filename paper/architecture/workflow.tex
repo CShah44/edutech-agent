@@ -65,10 +65,10 @@
   \draw[bypass] (input.west) -- (.23,-2.19) -- (.23,-7.26)
     -- node[label text,above,pos=.60]{Original question} (write.west);
 \end{tikzpicture}
-\caption{The single-pass baseline and the five-agent workflow. The same
-model checkpoint served all five roles. After retrieval, the reasoning and
+\caption{The single-pass baseline and the five-agent workflow. All five roles
+were served by the same model checkpoint. After retrieval, the reasoning and
 scientific extraction roles ran in parallel. The dashed arrow shows the
-question passed directly to the final writer.}
+question that is passed directly to the final writer.}
 \label{fig:architecture}
 \end{figure}
 }
